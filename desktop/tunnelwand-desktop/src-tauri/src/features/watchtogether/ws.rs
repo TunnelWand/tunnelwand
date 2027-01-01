@@ -88,7 +88,7 @@ pub async fn syncplay_ws_handler(
 
     let claims = match authenticate_token(token, &state.app_state).await {
         Ok(auth) => auth.0,
-        Err(rejection) => return rejection,
+        Err(rejection) => return *rejection,
     };
     let (device_id, device_name) = (claims.sub.clone(), claims.device_name.clone());
 

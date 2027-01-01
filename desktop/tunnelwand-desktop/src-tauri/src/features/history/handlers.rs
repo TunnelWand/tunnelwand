@@ -64,7 +64,7 @@ pub async fn history_list_handler(
     let device_id = auth.0.sub;
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match service::get_full_history(
         &pool,
@@ -95,7 +95,7 @@ pub async fn history_recent_handler(
     let device_id = auth.0.sub;
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match get_recent_watched_videos(&pool, &device_id, query.limit.unwrap_or(20)).await {
         Ok(entries) => Json(shared_entries(&state, entries).await).into_response(),
@@ -110,7 +110,7 @@ pub async fn history_continue_handler(
     let device_id = auth.0.sub;
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match service::get_continue_watching(&pool, &device_id).await {
         Ok(entries) => Json(shared_entries(&state, entries).await).into_response(),
@@ -133,7 +133,7 @@ pub async fn history_video_progress_handler(
     };
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let video_id = match lookup_video_id(
         &pool,
@@ -143,7 +143,7 @@ pub async fn history_video_progress_handler(
     .await
     {
         Ok(video_id) => video_id,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let entry = match video_id {
         Some(video_id) => match service::get_video_history(&pool, &device_id, video_id).await {
@@ -170,14 +170,14 @@ pub async fn history_progress_handler(
 
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let allowed_roots = configured_library_roots(&state).await;
     let data_dir = state.app_state.data_dir.read().await.clone();
     let video_id =
         match ensure_video_id(&pool, &video_reference, &allowed_roots, data_dir.as_deref()).await {
             Ok(video_id) => video_id,
-            Err(response) => return response,
+            Err(response) => return *response,
         };
 
     let progress_secs = (request.position.max(0) as f64) / 1000.0;
@@ -203,7 +203,7 @@ pub async fn history_delete_handler(
     let device_id = auth.0.sub;
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match service::delete_history_entry(&pool, &device_id, id).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
@@ -330,7 +330,7 @@ fn parse_timestamp_millis(value: &str) -> i64 {
 
 /// The probe reports milliseconds; the library stores seconds.
 fn probed_seconds(milliseconds: i64) -> Option<f64> {
-    (milliseconds > 0).then(|| milliseconds as f64 / 1000.0)
+    (milliseconds > 0).then_some(milliseconds as f64 / 1000.0)
 }
 
 /// Fills in a video's runtime from the file itself, in the background.

@@ -266,7 +266,7 @@ pub async fn videos_list_handler(
 ) -> impl IntoResponse {
     let pool = match crate::features::server::media_lookup::database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let configured_roots = state.app_state.settings.read().await.video_folders.clone();
     let allowed_roots = valid_root_folders(&configured_roots);
@@ -590,7 +590,7 @@ pub async fn thumbnail_handler(
 
     let pool = match crate::features::server::media_lookup::database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let sources = sqlx::query_scalar::<_, String>(
         "SELECT path FROM videos WHERE thumbnail_path = ?1 OR thumbnail_path = ?2",

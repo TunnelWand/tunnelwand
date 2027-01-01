@@ -173,8 +173,8 @@ pub fn query_library(query: LibraryQuery) -> Result<PaginatedLibrary, String> {
     // Sort
     let sort_by = query.sort_by.as_deref().unwrap_or("Name");
     match sort_by {
-        "Name" => all.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
-        "Size" => all.sort_by(|a, b| b.size.cmp(&a.size)),
+        "Name" => all.sort_by_key(|a| a.name.to_lowercase()),
+        "Size" => all.sort_by_key(|a| std::cmp::Reverse(a.size)),
         "Date Modified" => all.sort_by(|a, b| {
             let am = a.modified.as_deref().unwrap_or("");
             let bm = b.modified.as_deref().unwrap_or("");
@@ -1169,7 +1169,7 @@ pub async fn get_subfolders(
         })
         .collect();
 
-    result.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    result.sort_by_key(|a| a.name.to_lowercase());
     Ok(result)
 }
 

@@ -98,7 +98,7 @@ pub async fn chat_devices_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match service::list_chat_devices(&pool).await {
         Ok(items) => Json(
@@ -120,7 +120,7 @@ pub async fn chat_messages_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match service::get_chat_messages(&pool, &claims.sub, query.limit).await {
         Ok(items) => Json(items.into_iter().map(ApiChatMessage::from).collect::<Vec<_>>())
@@ -136,7 +136,7 @@ pub async fn chat_send_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let content = req.content.trim();
     if content.is_empty() {

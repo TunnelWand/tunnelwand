@@ -54,7 +54,7 @@ pub async fn auditlog_list_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     // A phone sees only its own trail. The full log, and clearing it, belong
     // to the desktop UI.

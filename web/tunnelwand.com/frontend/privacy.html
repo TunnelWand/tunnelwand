@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://tunnelwand.com/privacy">
 <meta name="theme-color" content="#F1ECE3">
 <meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -85,6 +85,7 @@
   <p>Apart from this:</p>
   <ul>
     <li>We include no analytics or crash reporting of our own in either app.</li>
+    <li>The website tunnelwand.com uses Cloudflare Web Analytics to count visits. It sets no cookies and records the page visited, the referring site, country, browser, device type and how fast the page loaded.</li>
     <li>No advertising identifiers.</li>
     <li>We receive no information about your files, your library, or what you watch.</li>
     <li>No location data. The apps use Wi-Fi state only to determine whether you are on a local network.</li>
@@ -136,5 +137,6 @@
   <a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms</a><a href="/licenses.html">Licenses</a><a href="/delete-account.html">Delete account</a><a href="mailto:support@tunnelwand.com">Contact</a>
   <small>© 2026 TunnelWand</small>
 </footer>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8486bd5a435147fb978783ca5cd22a85"}'></script>
 </body>
 </html>

@@ -68,14 +68,14 @@ pub const MAX_PENDING_CLIPS_PER_DEVICE: i64 = 5;
 
 /// A phone sees and manages only the clips it made. `NULL` owners are the
 /// desktop's own.
-async fn owns_clip(pool: &sqlx::SqlitePool, clip_id: i64, device_id: &str) -> Result<bool, Response> {
+async fn owns_clip(pool: &sqlx::SqlitePool, clip_id: i64, device_id: &str) -> Result<bool, Box<Response>> {
     sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM clips WHERE id = ? AND device_id = ?")
         .bind(clip_id)
         .bind(device_id)
         .fetch_one(pool)
         .await
         .map(|n| n > 0)
-        .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+        .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into())
 }
 
 pub async fn clips_list_handler(
@@ -84,7 +84,7 @@ pub async fn clips_list_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let owned: Vec<i64> = match sqlx::query_scalar("SELECT id FROM clips WHERE device_id = ?")
         .bind(&claims.sub)
@@ -118,7 +118,7 @@ pub async fn clips_create_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let data_dir_guard = state.app_state.data_dir.read().await;
     let data_dir = match data_dir_guard.as_ref() {
@@ -169,7 +169,7 @@ pub async fn clips_create_handler(
     let roots = configured_library_roots(&state).await;
     let video_id = match ensure_video_id(&pool, &reference, &roots, Some(&data_dir)).await {
         Ok(id) => id,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
 
     match service::create_clip(
@@ -218,12 +218,12 @@ pub async fn clips_delete_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match owns_clip(&pool, id, &claims.sub).await {
         Ok(true) => {}
         Ok(false) => return json_error(StatusCode::NOT_FOUND, "Clip not found"),
-        Err(response) => return response,
+        Err(response) => return *response,
     }
     // Rows from before titles left file names could point outside the folder.
     if let Ok(Some((Some(output), _))) = service::get_clip_output(&pool, id).await {
@@ -264,12 +264,12 @@ async fn clips_stream_response(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match owns_clip(&pool, id, &claims.sub).await {
         Ok(true) => {}
         Ok(false) => return json_error(StatusCode::NOT_FOUND, "Clip not found"),
-        Err(response) => return response,
+        Err(response) => return *response,
     }
     let row = match service::get_clip_output(&pool, id).await {
         Ok(row) => row,

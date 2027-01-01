@@ -58,7 +58,7 @@ pub async fn downloads_list_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match service::list_downloads(&pool, query.status.as_deref()).await {
         Ok(items) => Json(items.into_iter().map(ApiDownload::from).collect::<Vec<_>>())

@@ -197,7 +197,7 @@ pub async fn syncplay_create_session_handler(
     } else {
         match resolve_video_metadata(&state, &video_reference).await {
             Ok(metadata) => metadata,
-            Err(response) => return response,
+            Err(response) => return *response,
         }
     };
     // No video reference means an idle room the host will point at something
@@ -309,7 +309,7 @@ pub async fn syncplay_update_video_handler(
 
     let metadata = match resolve_video_metadata(&state, &video_reference).await {
         Ok(metadata) => metadata,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let video_name = metadata.name.unwrap_or_else(|| "unknown".to_string());
 
@@ -492,7 +492,7 @@ pub async fn syncplay_linked_devices_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
 
     let rows = match sqlx::query_as::<_, LinkedDeviceRow>(
@@ -541,7 +541,7 @@ struct ResolvedVideoMetadata {
 async fn resolve_video_metadata(
     state: &ServerState,
     video_reference: &str,
-) -> Result<ResolvedVideoMetadata, Response> {
+) -> Result<ResolvedVideoMetadata, Box<Response>> {
     let pool = database_pool(state).await?;
     let allowed_roots = configured_library_roots(state).await;
     let data_dir = state.app_state.data_dir.read().await.clone();

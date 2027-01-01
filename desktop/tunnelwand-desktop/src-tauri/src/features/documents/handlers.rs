@@ -60,7 +60,7 @@ pub async fn documents_upload_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let data_dir_guard = state.app_state.data_dir.read().await;
     let data_dir = match data_dir_guard.as_ref() {
@@ -126,7 +126,7 @@ pub async fn documents_list_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     match service::list_documents(&pool, Some(&claims.sub)).await {
         Ok(items) => {
@@ -144,7 +144,7 @@ pub async fn documents_delete_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let data_dir_guard = state.app_state.data_dir.read().await;
     let data_dir = match data_dir_guard.as_ref() {
@@ -173,7 +173,7 @@ pub async fn documents_merge_handler(
 ) -> impl IntoResponse {
     let pool = match database_pool(&state).await {
         Ok(p) => p,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let data_dir_guard = state.app_state.data_dir.read().await;
     let data_dir = match data_dir_guard.as_ref() {
