@@ -26,7 +26,7 @@ pub struct AuthenticatedDevice(pub Claims);
 async fn authenticate(
     headers: &HeaderMap,
     app_state: &AppState,
-) -> Result<AuthenticatedDevice, Response> {
+) -> Result<AuthenticatedDevice, Box<Response>> {
     let token = extract_bearer(headers).ok_or_else(|| {
         (
             StatusCode::UNAUTHORIZED,
@@ -43,7 +43,7 @@ async fn authenticate(
 pub async fn authenticate_token(
     token: &str,
     app_state: &AppState,
-) -> Result<AuthenticatedDevice, Response> {
+) -> Result<AuthenticatedDevice, Box<Response>> {
     let paseto_key = app_state.paseto_key.read().await;
     let claims = validate_access_token(&paseto_key, token).map_err(|_| {
         (
@@ -84,7 +84,8 @@ pub async fn authenticate_token(
                 StatusCode::UNAUTHORIZED,
                 Json(serde_json::json!({"error": "Device revoked"})),
             )
-                .into_response());
+                .into_response()
+                .into());
         }
         let _ = db.update_last_seen(&claims.sub).await;
     }
@@ -100,7 +101,9 @@ impl FromRequestParts<ServerState> for AuthenticatedDevice {
         parts: &mut Parts,
         state: &ServerState,
     ) -> Result<Self, Self::Rejection> {
-        authenticate(&parts.headers, &state.app_state).await
+        authenticate(&parts.headers, &state.app_state)
+            .await
+            .map_err(|response| *response)
     }
 }
 

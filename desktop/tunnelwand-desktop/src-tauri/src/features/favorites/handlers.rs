@@ -42,7 +42,7 @@ pub async fn favorites_list_handler(
     let device_id = auth.0.sub;
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let roots = configured_library_roots(&state).await;
     match service::list_favorites(&pool, &device_id).await {
@@ -70,7 +70,7 @@ pub async fn favorite_status_handler(
     };
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let video_id = match lookup_video_id(
         &pool,
@@ -83,7 +83,7 @@ pub async fn favorite_status_handler(
         Ok(None) => {
             return Json(serde_json::json!({ "is_favorited": false })).into_response();
         }
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match service::is_favorite(&pool, &device_id, video_id).await {
         Ok(is_favorited) => {
@@ -105,14 +105,14 @@ pub async fn favorite_add_handler(
     };
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let allowed_roots = configured_library_roots(&state).await;
     let data_dir = state.app_state.data_dir.read().await.clone();
     let video_id =
         match ensure_video_id(&pool, &video_reference, &allowed_roots, data_dir.as_deref()).await {
             Ok(video_id) => video_id,
-            Err(response) => return response,
+            Err(response) => return *response,
         };
     match service::add_favorite(&pool, &device_id, video_id).await {
         Ok(()) => {
@@ -134,7 +134,7 @@ pub async fn favorite_remove_handler(
     };
     let pool = match database_pool(&state).await {
         Ok(pool) => pool,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let video_id = match lookup_video_id(
         &pool,
@@ -148,7 +148,7 @@ pub async fn favorite_remove_handler(
             return Json(serde_json::json!({ "success": true, "is_favorited": false }))
                 .into_response();
         }
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     match service::remove_favorite(&pool, &device_id, video_id).await {
         Ok(()) => {

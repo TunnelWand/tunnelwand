@@ -8,12 +8,12 @@ use std::path::Path;
 use crate::features::media::handlers::{resolve_in_library, valid_root_folders};
 use crate::features::server::router::ServerState;
 
-pub async fn database_pool(state: &ServerState) -> Result<SqlitePool, Response> {
+pub async fn database_pool(state: &ServerState) -> Result<SqlitePool, Box<Response>> {
     let db_guard = state.app_state.database.read().await;
     db_guard
         .as_ref()
         .map(|db| db.pool.clone())
-        .ok_or_else(|| json_error(StatusCode::SERVICE_UNAVAILABLE, "Database not initialized"))
+        .ok_or_else(|| json_error(StatusCode::SERVICE_UNAVAILABLE, "Database not initialized").into())
 }
 
 pub async fn configured_library_roots(state: &ServerState) -> Vec<String> {
@@ -32,7 +32,7 @@ pub async fn lookup_video_id(
     pool: &SqlitePool,
     video_reference: &str,
     allowed_roots: &[String],
-) -> Result<Option<i64>, Response> {
+) -> Result<Option<i64>, Box<Response>> {
     let internal = |e: sqlx::Error| json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
     let row: Option<(i64, String)> = if let Ok(id) = video_reference.parse::<i64>() {
         sqlx::query_as("SELECT id, path FROM videos WHERE id = ? LIMIT 1")
@@ -61,7 +61,7 @@ pub async fn ensure_video_id(
     video_reference: &str,
     allowed_roots: &[String],
     data_dir: Option<&Path>,
-) -> Result<i64, Response> {
+) -> Result<i64, Box<Response>> {
     if let Some(id) = lookup_video_id(pool, video_reference, allowed_roots).await? {
         return Ok(id);
     }
@@ -125,7 +125,7 @@ pub async fn ensure_video_id(
 
     lookup_video_id(pool, &path, allowed_roots)
         .await?
-        .ok_or_else(|| json_error(StatusCode::INTERNAL_SERVER_ERROR, "Video was not indexed"))
+        .ok_or_else(|| json_error(StatusCode::INTERNAL_SERVER_ERROR, "Video was not indexed").into())
 }
 
 /// Thumbnail tools block for seconds, so they run off the async workers and
