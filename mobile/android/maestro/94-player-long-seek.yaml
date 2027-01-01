@@ -1,0 +1,43 @@
+# 94 — Seeking repeatedly through a large file exercises HTTP range requests
+# without stalling the player (catalog `67-player-long-seek`).
+# Fixture: test-media/video/large_150mb_seektest.mp4 (the corpus's dedicated
+# range-request/seek fixture — README-test-media.md: "60 MB file for
+# range-request / seek"; the filename's "150mb" is the fixture's label, not
+# its actual size).
+# Maestro can't read ExoPlayer's numeric position, so this asserts the
+# player survives a burst of seeks (5× forward, 2× back) near both ends of
+# the timeline without the controls disappearing/crashing.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "large_150mb_seektest.mp4" }
+    direction: DOWN
+- tapOn: "large_150mb_seektest.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Seek forward repeatedly toward the middle/end of the file.
+- tapOn: "Forward 10s"
+- tapOn: "Forward 10s"
+- tapOn: "Forward 10s"
+- tapOn: "Forward 10s"
+- tapOn: "Forward 10s"
+- assertVisible: "More options"
+# Seek back toward the start.
+- tapOn: "Rewind 10s"
+- tapOn: "Rewind 10s"
+- assertVisible: "More options"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

@@ -1,0 +1,22 @@
+# 16 — Downloads screen filter chips + empty state.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil:
+    visible: "No Downloads|Your downloads will appear here|All"
+    timeout: 10000
+- tapOn: { text: "Downloading", optional: true }
+- tapOn: { text: "Completed", optional: true }
+- tapOn: { text: "Failed", optional: true }
+- tapOn: { text: "All", optional: true }
+- assertVisible: "No Downloads|Your downloads will appear here|Downloads"

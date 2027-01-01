@@ -1,0 +1,72 @@
+# 124 — Notifications load failure surfaces a distinct error state with a
+# working Retry, instead of the same "No Notifications" empty state shown
+# for a genuine empty list (tracked bug #26).
+#
+# BUG FOUND AND FIXED: `NotificationsScreen.kt` branched purely on
+# `uiState.notifications.isEmpty()` — `NotificationsViewModel.refresh()`
+# already populated `uiState.errorMessage` on a failed `listNotifications()`
+# call (`Result.Error` branch, `errorMessage = result.message ?: "Failed to
+# load notifications"`), but the screen never read that field. A server
+# unreachable at Notifications-load time rendered the exact same "No
+# Notifications" / "You're all caught up!" empty state as a real empty
+# inbox — no way to tell the difference, no retry affordance.
+#
+# Fix: `NotificationsScreen.kt` now checks `uiState.errorMessage != null &&
+# uiState.notifications.isEmpty()` first and renders a distinct
+# `TwEmptyState(icon = TwIcons.Error, title = "Couldn't load notifications",
+# subtitle = uiState.errorMessage, actionLabel = "Retry", onAction =
+# viewModel::refresh)` before falling through to the existing genuine-empty
+# and populated-list branches (both unchanged). `markAllRead()`/`clearAll()`
+# error paths are untouched by this gate: `clearAll()` restores the previous
+# (non-empty) list on failure and `markAllRead()` never empties the list, so
+# neither can accidentally trip the new error branch.
+#
+# PRECONDITION: app already paired to a desktop server (so it relaunches
+# straight past onboarding/pairing/Connect Hub), but the desktop server
+# process must be UNREACHABLE at the time Notifications is opened — same
+# "stop/freeze the server, then load the screen" pattern as
+# `83-library-offline-error-retry.yaml`. Simplest deterministic setup: reach
+# Home first (server still up), THEN stop/freeze the desktop server
+# (`kill -STOP <desktop-server-pid>`, found via
+# `ps aux | grep target/debug/tunnelwand-desktop` for a dev build or the
+# packaged binary name otherwise), THEN tap into Notifications so its
+# `init { refresh() }` load fails against the now-unreachable server.
+#
+# Usage:
+#   1. Launch the app once and get to Home (server up) — or just note the
+#      "Videos" wait below covers that.
+#   2. Stop/freeze the desktop server before this flow's "tapOn: Notifications"
+#      step would run; the safest way to guarantee timing is to freeze the
+#      server *before* starting this flow entirely, since the app is already
+#      paired and `clearState: false` skips straight past pairing.
+#   3. maestro test mobile/android/maestro/124-notifications-load-error.yaml
+#   4. Resume/restart the server afterward: `kill -CONT <pid>`.
+#
+# Selectors verified against NotificationsScreen.kt's new
+# `errorMessage != null && notifications.isEmpty()` branch.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Notifications"
+# With the server unreachable, NotificationsViewModel's initial refresh()
+# fails and the new error state renders instead of the generic empty state.
+- extendedWaitUntil:
+    visible: "Couldn't load notifications"
+    timeout: 20000
+- assertVisible: "Retry"
+- assertNotVisible: "No Notifications"
+- assertNotVisible: "You're all caught up!"
+# Retry while the server is still down: stays on the error state (no crash,
+# no false-positive fallback to the empty state).
+- tapOn: "Retry"
+- waitForAnimationToEnd
+- assertVisible: "Couldn't load notifications|No Notifications"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Browse files"

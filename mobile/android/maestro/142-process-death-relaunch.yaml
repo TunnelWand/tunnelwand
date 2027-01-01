@@ -1,0 +1,39 @@
+# 142 — Kill the app process and relaunch reaches the expected destination
+# (catalog `142-process-death-relaunch`).
+#
+# Verified live (comparing `adb shell pidof com.tunnelwand` before/after)
+# that `launchApp: { clearState: false }`, run while the app is already
+# foregrounded, genuinely kills and restarts the OS process (the PID
+# changes) — it is not just an Activity-level no-op. `StartupViewModel.kt`
+# resolves the post-relaunch destination from `hasCompletedOnboarding` +
+# `observeActiveServer()`: a paired, healthy server routes straight to
+# `FileBrowserRoute` (the Library, shown as "Videos"), not back to
+# whatever screen was open when the process died (there is no saved
+# back-stack/deep-link restore) — that's the expected behavior this flow
+# asserts, not a bug.
+# Precondition: app already paired; desktop server reachable.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+
+# Navigate a couple of levels deep before killing the process.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Storage Management" }
+    direction: DOWN
+- tapOn: "Storage Management"
+- extendedWaitUntil: { visible: "Clear Cache.*", timeout: 8000 }
+
+# Process death + relaunch (real process kill, verified above).
+- launchApp:
+    clearState: false
+
+# Lands on the Library (FileBrowserRoute), not Storage/Settings — no crash,
+# no stuck loading spinner, no bounce to Connection/Onboarding.
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }

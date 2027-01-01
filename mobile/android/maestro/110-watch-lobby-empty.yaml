@@ -1,0 +1,36 @@
+# 110 — Watch Together lobby empty state (catalog `100-watch-lobby-empty`).
+# **Assumption**: "Active Sessions Nearby" is reliably absent when nobody has
+# an active session (verified live — a fresh pairing has none). "Linked
+# Devices" is NOT reliably empty in this shared dev environment — every
+# device that has ever paired with the desktop shows up there permanently
+# (same caveat as `79-library-root-empty.yaml`'s empty-library precondition
+# and `106-chat-list-empty.yaml`'s chat-list precondition). This flow asserts
+# the part of the empty state that's actually deterministic: Create/Join are
+# both present and functional, Join starts disabled, and no active session
+# card renders.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+- assertVisible: "Start a Session"
+- assertVisible: "Start watching together"
+- assertVisible: "Join a Session"
+- assertVisible: "Enter session code"
+# No active session anywhere for a fresh device — the "Active Sessions
+# Nearby" section header only renders when `activeSessions` is non-empty.
+- assertNotVisible: "Active Sessions Nearby"
+
+# Join stays disabled with a blank code (Compose disabled buttons don't fire
+# onClick even though Maestro can still tap them — see
+# 66-privacy-terms-required.yaml's "Verified finding" for the same quirk).
+- tapOn: "Join"
+- assertVisible: "Watch Together"
+- assertNotVisible: "Enter a session code."

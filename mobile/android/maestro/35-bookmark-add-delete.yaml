@@ -1,0 +1,34 @@
+# 35 — Add a bookmark at the current position, see it persist, then delete it (Tier 2.3).
+# Bookmarks are stored in Room, so the added entry survives and shows in the list.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Open the Bookmarks sub-screen.
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Bookmarks", timeout: 6000 }
+- tapOn: "Bookmarks"
+- extendedWaitUntil: { visible: "No Bookmarks", timeout: 6000 }
+# Add a bookmark at the current position (top-bar + action).
+- tapOn: "Add bookmark"
+- waitForAnimationToEnd
+# The empty state is gone — an entry now exists.
+- assertNotVisible: "No Bookmarks"
+# Delete it → empty state returns.
+- tapOn: "Delete bookmark"
+# Deleting asks first.
+- assertVisible: "Delete bookmark\\?"
+- tapOn: "Delete"
+- extendedWaitUntil: { visible: "No Bookmarks", timeout: 6000 }

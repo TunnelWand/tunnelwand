@@ -1,0 +1,38 @@
+# 23 — Download a video from the library, see it in Downloads, then delete it.
+# On-device offline download (Tier 2.1): streams the file to local storage and
+# tracks it in the Room downloads table.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+# Per-row overflow ("Options") → Download. Only playable videos show Download.
+- tapOn: { text: "Options", index: 0 }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+# Snackbar confirms the download started (full-string regex: starts with Downloading).
+- assertVisible:
+    text: "Downloading .*"
+    optional: true
+# View Downloads via the Home shortcut and confirm the download appears.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil:
+    visible: "Downloading|Completed|Pending|Failed"
+    timeout: 15000
+# Clean up: delete/cancel whatever is there (best-effort across states).
+- tapOn: { text: "Delete", optional: true }
+- tapOn: { text: "Cancel", optional: true }
+- assertVisible: "Saved"

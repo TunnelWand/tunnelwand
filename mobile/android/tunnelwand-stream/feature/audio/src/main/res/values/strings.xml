@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_now_playing_title">Now playing</string>
+    <string name="audio_shuffle_content_description">Shuffle</string>
+    <string name="audio_previous_content_description">Previous</string>
+    <string name="audio_play_content_description">Play</string>
+    <string name="audio_pause_content_description">Pause</string>
+    <string name="audio_next_content_description">Next</string>
+    <string name="audio_repeat_content_description">Repeat</string>
+    <string name="audio_equalizer_content_description">Equalizer</string>
+</resources>

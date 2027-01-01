@@ -1,0 +1,46 @@
+# 05 — Player transport: open a video, seek, toggle play/pause.
+#
+# Note: the center of the screen is the Play/Pause hit area, so controls are
+# revealed by tapping an upper-area point (not the center) to avoid toggling
+# playback unintentionally. Seek controls have stable contentDescriptions.
+#
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "video"
+    timeout: 8000
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$"
+    timeout: 8000
+- tapOn:
+    text: ".*\\.(mp4|mkv|webm|mov)$"
+    index: 0
+# Player mounted — controls expose stable contentDescriptions.
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 20000
+# Seek both ways while controls are up (each tap resets the auto-hide timer, so
+# no re-reveal is needed). Unambiguous, independent of play state.
+- tapOn: "Forward 10s"
+- tapOn: "Rewind 10s"
+# Toggle whichever transport state is currently shown (center Play/Pause button).
+- tapOn:
+    text: "Pause"
+    optional: true
+- tapOn:
+    text: "Play"
+    optional: true
+- assertVisible: "More options"

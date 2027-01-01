@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messages_title">Messages</string>
+    <string name="placeholder_type_message">Type a message...</string>
+    <string name="action_send">Send</string>
+    <string name="label_failed_to_send_tap_retry">Failed to send · Tap to retry</string>
+</resources>

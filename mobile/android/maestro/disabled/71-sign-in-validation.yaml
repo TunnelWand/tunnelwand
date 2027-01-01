@@ -1,0 +1,46 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 71 — Sign In field validation: invalid email, short password, and a blank
+# form all keep the "Sign In" button from actually submitting, and none of it
+# crashes (catalog backlog id `07-sign-in-validation`). Errors are the live,
+# per-field messages from `AuthUiState.emailError` / `passwordError` in
+# AuthViewModel.kt, not a generic banner. Backend-free — submission itself is
+# intentionally not exercised here (out of scope for a validation flow).
+#
+# **Verified finding** (see `66`'s header for the full explanation): a
+# disabled Compose `Button` still reports `enabled: true` in the
+# accessibility tree — only `clickable` flips to `false`, which Maestro's
+# `ElementSelector` can't assert on. So "blank form is blocked" is proven by
+# tapping "Sign In" and asserting we stay on this screen, not by an
+# `enabled:` selector.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- assertVisible: "Welcome Back"
+
+# Blank form: tapping "Sign In" does nothing — button is disabled.
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+
+# Invalid email shows the live per-field error.
+- tapOn: "you@example.com"
+- inputText: "not-an-email"
+- assertVisible: "Please enter a valid email address"
+- eraseText: 30
+- inputText: "user@example.com"
+- assertNotVisible: "Please enter a valid email address"
+
+# Short password shows the live per-field error.
+- tapOn: "Enter your password"
+- inputText: "short1"
+- assertVisible: "Password must be at least 8 characters"
+- eraseText: 10
+- inputText: "longenoughpw1"
+- assertNotVisible: "Password must be at least 8 characters"

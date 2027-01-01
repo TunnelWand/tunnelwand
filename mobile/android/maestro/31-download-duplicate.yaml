@@ -1,0 +1,29 @@
+# 31 — Downloading the same video twice is de-duplicated (unhappy path for Tier 2.1).
+# Second Download tap on an already-enqueued/completed file → "already" snackbar,
+# no duplicate row. Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+# First download.
+- tapOn: { text: "Options", index: 0 }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+# Second download of the same file → de-duplicated with an "already" snackbar
+# (either "is already downloading" or "is already downloaded").
+- tapOn: { text: "Options", index: 0 }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- extendedWaitUntil:
+    visible: ".*already download.*"
+    timeout: 6000

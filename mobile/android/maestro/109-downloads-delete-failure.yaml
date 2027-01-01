@@ -1,0 +1,96 @@
+# 109 — Failed delete keeps the row + surfaces an error (catalog
+# `92-downloads-delete-failure`).
+#
+# **Best-effort, two-phase — same pattern as `90-player-network-drop.yaml`.**
+# Maestro can't run adb mid-flow, so the scripted body only covers the
+# deterministic download + confirm-delete part (the artifact exists and is
+# writable, so this always succeeds — same as `108-downloads-delete-success.yaml`).
+# The manual repro below is what actually breaks the underlying file so the
+# delete genuinely fails.
+#
+# BUG FOUND AND FIXED (tracked bug #19): `OfflineDownloadManager.delete(id)`
+# (core/data/src/main/java/com/tunnelwand/core/data/download/OfflineDownloadManager.kt)
+# had NO failure path exposed to the UI:
+#   - `deleteArtifactFor`/`deleteArtifact` wrapped the on-disk `File.delete()` (or
+#     SAF `DocumentFile.delete()`) in `runCatching { ... }` and discarded the
+#     result — any exception, or a `false` return, was silently swallowed.
+#   - `downloadDao.deleteById(id)` then ran unconditionally, regardless of
+#     whether the artifact delete above actually succeeded.
+#   - `DownloadsViewModel.deleteDownload()` never observed a `Result`/error at
+#     all — it just launched `repository.delete(id)` fire-and-forget.
+# So a permission error, I/O error, or locked file left the on-disk artifact
+# behind (an orphan, still consuming storage) while the Room row vanished and
+# the UI reported success with zero feedback — matching the missing-error-UI
+# findings in `90-player-network-drop.yaml`/`91-player-corrupt-file.yaml`.
+#
+# Fix: `deleteFile`/`deleteDocumentFile` in `OfflineDownloadManager.kt` now
+# distinguish "already gone" (fine, treated as success — nothing to roll back)
+# from a genuine failure, and return `Result<Unit>` (`core/common/Result.kt`,
+# the codebase's standard success/error type). `delete(id)` skips
+# `downloadDao.deleteById(id)` on `Result.Error` so the row — and thus the file
+# — stays visible and retryable instead of becoming a silent orphan.
+# `DownloadsRepository.delete()` now returns `Result<Unit>` too.
+# `DownloadsViewModel` gained an `_errorMessage: MutableStateFlow<String?>`
+# folded into `uiState.errorMessage` (same nullable-message + `dismissError()`
+# shape as `ClipsListViewModel`/`ClipMakerState`), and `DownloadsScreen.kt`
+# shows it via a `SnackbarHost` + `LaunchedEffect`, mirroring
+# `ClipsListScreen.kt`'s pattern exactly.
+#
+# Manual repro (documented, not run by this flow — verified live on an AVD):
+#   1. Run the scripted part below through "Completed".
+#   2. Force a genuine (not "already gone") delete failure by replacing the
+#      on-disk artifact with a non-empty directory, which `File.delete()`
+#      can never remove regardless of permissions:
+#        TARGET=$(adb -s <device> shell "find /storage/emulated/0/Android/data/com.tunnelwand/files/Download/downloads/ -type f" | tr -d '\r')
+#        adb -s <device> shell "rm -f '$TARGET' && mkdir '$TARGET' && touch '$TARGET/blocker.txt'"
+#   3. In the app, tap the row's Delete icon -> confirm "Delete" in the dialog.
+#   4. Observed (fixed build, verified live): the row for
+#      "bbb_h264_720p_2mb.mp4" stays visible, and a snackbar reading
+#      "Couldn't delete the downloaded file" appears. logcat confirms the
+#      cause: `W OfflineDownloadManager: Failed to delete artifact for
+#      <id>; keeping DB row` with a stack trace through
+#      `deleteFile -> deleteArtifact -> deleteArtifactFor -> delete`. Retry
+#      remains available since the row was never removed.
+#   5. Cleanup: `adb -s <device> shell rm -rf <TARGET>`, then tap Delete again
+#      in-app — the artifact is now genuinely gone (not a failure, just
+#      absent), so it's treated as success: the row disappears cleanly with no
+#      error, confirming the fix's "already gone = fine" distinction. Verified
+#      live: row removed, no "Couldn't delete…" snackbar.
+#
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+- tapOn: { text: "Options", below: "bbb_h264_720p_2mb.mp4" }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil: { visible: "bbb_h264_720p_2mb.mp4", timeout: 15000 }
+- extendedWaitUntil: { visible: "Completed", timeout: 30000 }
+
+# Scripted part only covers the always-succeeds case (artifact present and
+# writable) -- see the manual repro above for the genuine-failure path.
+- tapOn: { text: "Delete", below: "bbb_h264_720p_2mb.mp4" }
+- extendedWaitUntil: { visible: "Delete download?", timeout: 5000 }
+- tapOn: { text: "Delete", below: "Delete download?" }
+- waitForAnimationToEnd
+- assertNotVisible: "bbb_h264_720p_2mb.mp4"
+- assertNotVisible: "Couldn't delete.*"
+- assertNotVisible: "Failed to delete.*"
+- assertNotVisible: "Error.*"

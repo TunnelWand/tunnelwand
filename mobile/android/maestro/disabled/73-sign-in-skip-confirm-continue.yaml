@@ -1,0 +1,26 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 73 — Confirming "Continue Without Account" on the skip-sign-in warning
+# proceeds past auth into the Connect Hub (catalog backlog id
+# `09-sign-in-skip-confirm-continue`). `AuthViewModel.skipLogin()` sets
+# `isSkipped = true`, which navigates to `ConnectHubRoute` (no paired server
+# yet). Backend-free.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- tapOn: "Skip"
+- waitForAnimationToEnd
+- assertVisible: "Skip Sign In?"
+
+- tapOn: "Continue Without Account"
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- assertVisible: "Manual Connect"
+- assertNotVisible: "Skip Sign In?"
+- assertNotVisible: "Welcome Back"

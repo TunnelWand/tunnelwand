@@ -1,0 +1,24 @@
+# Download Location → system folder picker (SAF). The picker is external system
+# UI (nondeterministic), so this lives in .maestro-optional. It verifies the row
+# launches the picker and that cancelling (system Back) returns to Settings with
+# the previous location intact — the "cancel keeps previous" unhappy path.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "DOWNLOADS", timeout: 10000 }
+- scrollUntilVisible:
+    element:
+      text: "Download Location"
+    direction: DOWN
+# Remember the current value, then open the system folder picker.
+- assertVisible: "Download Location"
+- tapOn: "Download Location"
+- waitForAnimationToEnd
+# Cancel the system picker; the app should come back to Settings unchanged.
+- back
+- waitForAnimationToEnd
+- assertVisible: "Download Location"

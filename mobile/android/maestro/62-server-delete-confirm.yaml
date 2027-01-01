@@ -1,0 +1,32 @@
+# 62 — Confirming the Delete Server dialog removes the saved server (catalog
+# backlog id `38-server-delete-confirm`; filename renumbered to `62` — `38` is
+# already taken by 38-chat-send.yaml in this repo's actual sequential numbering,
+# see docs/testing/e2e-flow-catalog.md).
+#
+# PRECONDITION: same as 55-saved-server-connect.yaml. Destructive: the saved
+# server is gone after this flow runs, so re-pair before running anything else
+# in this batch that assumes a saved server exists.
+#
+# Usage:
+#   maestro test --env RECENT_SERVER=192.168.0.192:5697 \
+#     mobile/android/maestro/62-server-delete-confirm.yaml
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: "192.168.0.192:5697"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Recent Servers"
+- tapOn: ${RECENT_SERVER}
+- extendedWaitUntil:
+    visible: "Delete Server"
+    timeout: 5000
+- tapOn: "Delete Server"
+- extendedWaitUntil:
+    visible: "Delete Server?"
+    timeout: 5000
+- tapOn: "Delete"
+- waitForAnimationToEnd
+- assertNotVisible: "Delete Server?"
+- assertNotVisible: ${RECENT_SERVER}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Saved</string>
+    <string name="content_desc_filter">Filter</string>
+    <!-- NOTE: kept as Title Case, not sentence case, deliberately: asserted
+         verbatim (case sensitive) by app/src/androidTest's
+         DownloadsFilterStateTest, which lives outside this module. -->
+    <string name="downloads_empty_title">No Downloads</string>
+    <string name="downloads_empty_subtitle">Your downloads will appear here</string>
+
+    <!-- Delete confirmation dialog -->
+    <string name="delete_download_dialog_title">Delete download?</string>
+    <string name="delete_download_dialog_message">This download will be removed. This can\'t be undone.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Row action content descriptions -->
+    <string name="content_desc_pause">Pause</string>
+    <string name="content_desc_resume">Resume</string>
+    <string name="content_desc_play">Play</string>
+    <string name="content_desc_retry">Retry</string>
+</resources>

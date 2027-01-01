@@ -1,0 +1,33 @@
+# 80 — Library folder-browsing root populated state (catalog `51-library-root-populated`).
+#
+# UPDATED (Library tab overhaul): the default landing view is now the flat
+# indexed Library, not raw folder browsing — "test-media" (a raw library
+# folder) only renders in the secondary "Browse folders" mode, reached via
+# the top-bar toggle.
+#
+# Precondition: app already paired; desktop library has the test-media/ corpus.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+# Folders-mode root shows the configured library folder as a real entry, not
+# an empty state.
+- assertVisible: "test-media"
+- assertNotVisible: "No library folders"
+- tapOn: "test-media"
+- waitForAnimationToEnd
+# One level down: the corpus's top-level folders are all present.
+- assertVisible: "video"
+- assertVisible: "audio"
+- assertVisible: "image"
+- assertVisible: "other"
+- assertNotVisible: "No files found"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

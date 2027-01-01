@@ -1,0 +1,85 @@
+# 147 — Revoke device from desktop, Android routes to connection on
+# protected call (catalog `147-revoked-token-navigation`).
+#
+# **NOT independently live-verified in this batch — written against source,
+# disclosed here rather than claimed passing.** The obvious way to seed this
+# scenario deterministically (flip `paired_devices.is_revoked` directly in
+# the desktop's live SQLite DB, mirroring exactly what the real revoke
+# command does) was attempted and blocked by this environment's own
+# permission system as an inappropriate direct mutation of shared,
+# non-disposable application state — correctly so, since the real revoke
+# path is a desktop-UI action (`remove_paired_device` /
+# `revoke_all_devices`, both `#[tauri::command]`s with no HTTP route), and
+# there is no way to trigger it from Android/Maestro alone. Reaching this
+# scenario for real requires an operator (or a desktop-side WebdriverIO
+# session) to actually click "Revoke" in the desktop's device-management UI
+# while this flow's device is paired.
+#
+# BUG FOUND FROM SOURCE (traced, not live-confirmed): the two desktop revoke
+# actions behave differently once they reach Android, and only one of them
+# actually produces the "routes to connection" behavior this catalog entry
+# expects:
+#   - `remove_paired_device` (single-device "Revoke" — commands.rs) only
+#     runs `UPDATE paired_devices SET is_revoked = 1`. It does NOT revoke
+#     that device's `refresh_tokens` rows.
+#   - `revoke_all_devices` ("Revoke all" — commands.rs) updates BOTH
+#     `paired_devices.is_revoked` AND `refresh_tokens.revoked`.
+#   - Every protected HTTP request re-checks `is_device_revoked` per-request
+#     (`AuthenticatedDevice::authenticate`, handlers.rs) — a single-device
+#     revoke DOES 401 the very next call, regardless of whether the access
+#     token itself has expired.
+#   - Android's `TokenRefreshInterceptor` reacts to that 401 by calling
+#     `tokenRefresher.refreshAccessToken()`, which only checks
+#     `refresh_tokens.revoked`/`expires_at` (repository.rs) — NOT
+#     `paired_devices.is_revoked`. After a single-device revoke, the refresh
+#     token is still valid, so refresh SUCCEEDS, and the retried request
+#     (now carrying `X-TunnelWand-Auth-Retry`) 401s again — but
+#     `shouldRefresh()` returns false once that header is already set, so
+#     the interceptor just returns the second 401 AS-IS, and
+#     `onRefreshFailed()`/`tokenManager.expireSession()` (the thing that
+#     actually navigates to `ConnectionGraph`) is never called.
+#   - Net effect: after a single "Revoke this device" from desktop, the app
+#     likely does NOT navigate to the Connect Hub — it silently keeps
+#     failing protected calls in place (with whatever per-screen error
+#     handling exists, which earlier flows in this suite show is often
+#     none at all). Only "Revoke all devices" (which also revokes refresh
+#     tokens) should trigger the real `expireSession()` → Connect Hub route.
+#
+# This flow is written for the "Revoke all" case, which source analysis says
+# should genuinely work end-to-end, and documents the single-device case
+# above as the more likely real-world gap. Also note: even on the working
+# path, `ConnectHubScreen.kt`/`ConnectionViewModel` have no
+# "session"/"expired"/"revoked" string anywhere — the user lands back on a
+# perfectly normal-looking Connect Hub with no explanation of why.
+#
+# Manual phase (NOT scripted — desktop UI only): Settings → Pairing/Devices
+# on the desktop → "Revoke all devices" while this Android device is paired
+# and sitting on a protected screen.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+
+# Any protected call after the desktop-side revoke (Settings' own
+# `refreshRecoveryChallenges()` init call already fired above; re-trigger it
+# explicitly so the flow doesn't depend on exact timing).
+- scrollUntilVisible:
+    element: { text: "Desktop recovery approvals" }
+    direction: DOWN
+- tapOn: "Desktop recovery approvals"
+
+# Expected (per source, "Revoke all" case): bounced to the Connect Hub, no
+# back-stack to the authenticated screens. "Recent Servers" renders when a
+# saved server row exists (55-saved-server-connect.yaml's precondition);
+# "Scan QR Code" is present on the Connect Hub regardless (44-connect-hub-
+# empty.yaml).
+- extendedWaitUntil:
+    visible: "Scan QR Code|Recent Servers|Manual Connect"
+    timeout: 15000
+- assertNotVisible: "ACCOUNT"

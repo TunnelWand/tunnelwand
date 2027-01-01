@@ -1,0 +1,49 @@
+# 43 — Audio keeps playing when the app is backgrounded (foreground service).
+# Regression: audio used to stop the moment you left the Now Playing screen,
+# because the ExoPlayer was owned by the composable. Playback now lives in
+# AudioPlaybackService (a MediaSessionService), so it survives backgrounding
+# and exposes a "Now Playing" media notification with transport controls.
+#
+# Maestro cannot reliably inspect the system notification shade, so this flow
+# verifies the Maestro-observable half: after Home → return, the same track is
+# still loaded and playing. To eyeball the media notification itself, run:
+#   adb shell cmd statusbar expand-notifications
+#   adb shell dumpsys notification --noredact | grep -i tunnelwand
+#
+# Precondition: app already paired; library has an audio file (test-media/audio).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: { text: "audio", optional: true }
+# The first match is the "Audio" filter chip (the default filter hides audio);
+# the second is the folder.
+- waitForAnimationToEnd
+- tapOn: { text: "audio", index: 1 }
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: ".*\\.(mp3|flac|m4a|aac|ogg|opus|wav)$"
+    direction: DOWN
+- tapOn:
+    text: ".*\\.(mp3|flac|m4a|aac|ogg|opus|wav)$"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 10000 }
+# Make sure it's actually playing before we leave (controller connected).
+- extendedWaitUntil: { visible: "Pause", timeout: 10000 }
+# Background the app — the service keeps the audio alive.
+- pressKey: Home
+- waitForAnimationToEnd
+# Bring the app back to the foreground; the controller reconnects to the
+# still-running session and the same track is shown, still playing.
+# Bring the running app back; by default launchApp kills it first.
+- launchApp:
+    clearState: false
+    stopApp: false
+- extendedWaitUntil: { visible: "Now Playing", timeout: 10000 }
+- assertVisible: "Pause"

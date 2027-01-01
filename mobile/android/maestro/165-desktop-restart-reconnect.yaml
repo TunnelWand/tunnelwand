@@ -1,0 +1,92 @@
+# 165 — Both devices survive a desktop restart with the expected reconnect
+# behavior (catalog `165-desktop-restart-reconnect`).
+#
+# **Written but NOT run live in this batch — deliberately.** This dev
+# environment's desktop server (`tauri dev`, port 5697) is a long-running
+# shared process that other flows/batches in this suite depend on being up;
+# actually stopping/restarting it is a "modify shared resources"-class
+# action similar in spirit to the DB-mutation attempt that was blocked while
+# writing `147`/`162` (that one was blocked outright; this one wasn't
+# attempted at all, out of the same caution — taking down the shared desktop
+# process for however long a real restart takes was judged not worth doing
+# without explicit sign-off, given other flows in this same batch still
+# needed it running afterward).
+#
+# Expected behavior, traced from source (`StartupViewModel.kt`,
+# `TunnelWandNavHost.kt`):
+#   - While the app is ALREADY on an authenticated screen (Library/Player/
+#     etc.) when the desktop goes down mid-session, there is no active
+#     polling that detects this proactively — the next real API call simply
+#     fails (connection refused, not a 401), and per the many "no
+#     player-error UI"/"no chat-send error UI" findings elsewhere in this
+#     suite, most screens likely show nothing or a generic failure rather
+#     than routing back to the Connect Hub. `TokenRefreshInterceptor` only
+#     reacts to HTTP 401s, not connection failures — a fully offline desktop
+#     doesn't even reach that code path.
+#   - On the NEXT cold app process launch (not just foregrounding — see
+#     `142-process-death-relaunch.yaml`'s verified PID-change technique)
+#     while the desktop is still down, the health checks in
+#     `StartupViewModel`/`HomeViewModel` fail but the server is NOT
+#     deactivated any more: the app opens Home, shows the server as Offline
+#     with "Retry" (and "Pair again"), plus the "Desktop unreachable"
+#     snackbar. Launches after that still open Home, not the Connect Hub.
+#   - Once the desktop is back, "Retry" (or pull to refresh, or a relaunch)
+#     marks it Connected again with no re-pairing.
+#   - Once the desktop process is back up and the user taps the recent
+#     server / retries, pairing should still be valid (revocation isn't
+#     involved in a plain restart — refresh tokens and paired-device rows
+#     are untouched by a process restart, only in-memory state like watch
+#     sessions is lost) and the app should reach the Library again.
+#
+# This flow scripts the two deterministic, non-destructive halves (pre- and
+# post-restart reachability checks) and documents the manual restart step
+# in between rather than performing it:
+#
+#   1. Run this file with ROLE=pre-restart on both devices (confirms both
+#      reach the Library normally).
+#   2. Operator: restart the desktop process.
+#   3. Run this file with ROLE=post-restart on both devices AFTER a real
+#      process-death relaunch (kill each app first, e.g. via
+#      `adb shell am force-stop com.tunnelwand`, or reuse the technique in
+#      `142-process-death-relaunch.yaml`) once the desktop is back up.
+#
+# ROLE has NO default and is NOT declared in an `env:` block — verified live
+# (inspecting the exact `defineVariablesCommand` sequence in Maestro's own
+# `commands-*.json` run log, see `163-watch-two-devices.yaml`'s header for
+# the full write-up) that a flow-declared `env:` default is applied AFTER
+# `--env` on the command line and silently OVERWRITES it on this Maestro CLI
+# install. Omitting the `env:` block is required, not stylistic, for
+# `--env` to actually take effect — ALWAYS pass `--env ROLE=...` explicitly.
+# Precondition: both devices already paired to the same desktop server.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+
+- runFlow:
+    when:
+      true: ${ROLE == 'pre-restart'}
+    commands:
+      - extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+      # Library-tab overhaul: "test-media" (a raw library folder) only
+      # renders in the secondary "Browse folders" mode now.
+      - tapOn: "Browse folders"
+      - waitForAnimationToEnd
+      - assertVisible: "test-media"
+
+# Only meaningful as a SEPARATE run, after the desktop has actually been
+# restarted AND the Android process itself was killed and relaunched fresh
+# (StartupViewModel only re-evaluates server health on a cold launch, not on
+# a simple foreground/background — see 140/141's header notes).
+- runFlow:
+    when:
+      true: ${ROLE == 'post-restart'}
+    commands:
+      # A restart never deactivates the server, so this is Home, not the
+      # Connect Hub.
+      - extendedWaitUntil:
+          visible: "Recently played"
+          timeout: 20000
+      - assertVisible:
+          id: "nav_home"
+          selected: true

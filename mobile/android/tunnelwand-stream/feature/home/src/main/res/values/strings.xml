@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <string name="app_name">TunnelWand</string>
+
+    <!-- Home top bar -->
+    <string name="cd_search">Search</string>
+    <string name="cd_messages">Messages</string>
+    <string name="cd_notifications">Notifications</string>
+
+    <!-- Connected server pill -->
+    <string name="status_connected">Connected</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_offline">Offline</string>
+    <string name="msg_server_offline">Can\'t reach this desktop. Check that it is on and on the same Wi-Fi. It stays paired.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_pair_again">Pair again</string>
+
+    <!-- Home -->
+    <string name="home_search_hint">Search every file</string>
+    <string name="tile_videos">Videos</string>
+    <string name="tile_music">Music</string>
+    <string name="tile_folders">Folders</string>
+    <string name="continue_almost_done">Less than a minute left</string>
+    <plurals name="continue_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
+    <string name="cd_resume">Resume %1$s</string>
+
+    <!-- Sections -->
+    <string name="section_continue_watching">Continue watching</string>
+    <string name="section_recently_played">Recently played</string>
+    <string name="action_see_all">See all</string>
+    <string name="section_favorites">Favorites</string>
+
+    <!-- Shortcuts -->
+    <string name="label_library">Library</string>
+    <string name="label_browse_files">Browse files</string>
+    <string name="label_downloads">Downloads</string>
+    <string name="label_saved_videos">Saved videos</string>
+
+    <!-- Empty states -->
+    <string name="empty_no_recent_videos">No recent videos</string>
+    <string name="empty_no_favorites">No favorites yet</string>
+
+    <!-- Navigation -->
+    <string name="cd_back">Back</string>
+
+    <!-- Row menus -->
+    <string name="menu_remove_from_recently_played">Remove from recently played</string>
+    <string name="menu_remove_from_favorites">Remove from favorites</string>
+    <string name="cd_more_options_for">More options for %1$s</string>
+    <string name="label_favorite_fallback">Favorite</string>
+
+    <!-- Profile -->
+    <string name="title_profile">Profile</string>
+    <string name="label_account_fallback">Account</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="title_not_signed_in">Not signed in</string>
+    <string name="msg_sign_in_prompt">Sign in to sync favorites, history, and settings across devices.</string>
+    <string name="action_sign_in">Sign in</string>
+</resources>

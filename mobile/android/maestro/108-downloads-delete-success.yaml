@@ -1,0 +1,44 @@
+# 108 — Delete a completed download, confirm-through-dialog (catalog
+# `91-downloads-delete-success`). `23-download-and-delete.yaml`'s cleanup
+# step is best-effort and actually taps the confirm dialog's "Cancel" (so it
+# never verifies a real delete); this flow explicitly confirms the "Delete
+# download?" AlertDialog and asserts the item is actually gone afterward.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+# Per-row overflow ("Options") → Download. Small pinned fixture, fast to finish.
+- tapOn: { text: "Options", below: "bbb_h264_720p_2mb.mp4" }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil: { visible: "bbb_h264_720p_2mb.mp4", timeout: 15000 }
+# Small file — give it real time to reach Completed before deleting.
+- extendedWaitUntil: { visible: "Completed", timeout: 30000 }
+
+# Delete icon on the row opens the confirm dialog (title text is unique —
+# distinguishes it from the row's own "Delete" icon-button contentDescription).
+- tapOn: { text: "Delete", below: "bbb_h264_720p_2mb.mp4" }
+- extendedWaitUntil: { visible: "Delete download?", timeout: 5000 }
+- assertVisible: ".*can't be undone.*"
+- tapOn: { text: "Delete", below: "Delete download?" }
+- waitForAnimationToEnd
+
+# The row is gone (or the empty state shows if it was the only download).
+- assertNotVisible: "bbb_h264_720p_2mb.mp4"

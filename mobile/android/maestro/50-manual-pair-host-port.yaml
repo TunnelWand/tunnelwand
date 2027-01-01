@@ -1,0 +1,54 @@
+# 50 — Connect Hub "Connect manually" happy path: host:port + fresh pairing code
+# + certificate fingerprint pairs and lands on Home (catalog backlog id
+# `26-manual-pair-host-port`).
+#
+# PRECONDITION: onboarding was completed once and no server is active, so the
+# app opens on the Connect Hub. An unreachable desktop no longer deactivates
+# the server, so from a paired device: with the desktop unreachable, open the
+# app (Home shows the server as Offline), tap "Pair again", then on the Connect
+# Hub tap the saved server and choose "Disconnect". Then run this flow.
+# Leaves the device paired, so run it after 49 and 51-54.
+#
+# Needs a debug desktop (dev-only pair-code endpoint). Codes are single-use and
+# live 5 minutes. From an emulator the desktop is 10.0.2.2.
+#   INFO=$(curl -fsSk https://127.0.0.1:5697/api/v1/auth/pair-code)
+#   CERT=$(jq -r .cert_sha256 <<<"$INFO")
+#   maestro test --env RECENT_SERVER=10.0.2.2:5697 \
+#     --env PAIRING_CODE=$(jq -r .pairing_code <<<"$INFO") \
+#     --env CERT_SHA256=$CERT mobile/android/maestro/50-manual-pair-host-port.yaml
+#
+# The --env values are deliberately not declared in an `env:` block: a flow's
+# own `env:` default overrides --env (see docs/skills/maestro-e2e/SKILL.md).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR code"
+- tapOn: "Connect manually"
+- waitForAnimationToEnd
+- tapOn: "Server URL"
+- inputText: ${RECENT_SERVER}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Pairing code"
+    direction: DOWN
+- tapOn: "Pairing code"
+- inputText: ${PAIRING_CODE}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Certificate fingerprint"
+    direction: DOWN
+- tapOn: "Certificate fingerprint"
+- inputText: ${CERT_SHA256}
+- hideKeyboard
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Recently played"
+    timeout: 20000
+- assertVisible:
+    id: "nav_home"
+    selected: true
+- assertVisible: ${RECENT_SERVER}

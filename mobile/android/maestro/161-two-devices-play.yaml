@@ -1,0 +1,57 @@
+# 161 — Two devices play different videos simultaneously (catalog
+# `161-two-devices-play`). Each device opens a DIFFERENT pinned fixture
+# filename so the two concurrent playback sessions are genuinely independent
+# streams from the one desktop server, not the same file twice:
+#
+#   maestro --device <deviceA-serial> test --env VIDEO_FILE=bbb_h264_720p_2mb.mp4 \
+#     mobile/android/maestro/161-two-devices-play.yaml &
+#   maestro --device <deviceB-serial> test --env VIDEO_FILE=bbb_hevc_720p_2mb.mp4 \
+#     mobile/android/maestro/161-two-devices-play.yaml &
+#   wait
+#
+# Uses a filename, not a list index: `test-media/video` has 30+ entries
+# (files and subfolders mixed alphabetically), and a raw `index:` tap
+# against a `LazyColumn` only resolves against whatever is CURRENTLY
+# composed near the viewport — verified live that `index: "1"` genuinely
+# fails with "Element not found" even though the file exists further down
+# the list. A stable, real fixture filename (this suite already relies on
+# several, e.g. `bbb_h264_720p_2mb.mp4` in `87-player-mp4-basic.yaml`) is a
+# `text:` selector, so Maestro finds and scrolls appropriately.
+#
+# VIDEO_FILE has NO default and is NOT declared in an `env:` block —
+# verified live (dumping `commands-*.json`, which shows the exact
+# `defineVariablesCommand` sequence Maestro executes) that on this Maestro
+# CLI install, a flow-declared `env:` default is applied AFTER `--env` on
+# the command line and silently OVERWRITES it — the opposite of normal CLI
+# > file-default precedence. Omitting the `env:` block here is required, not
+# stylistic, for `--env` to actually take effect; ALWAYS pass
+# `--env VIDEO_FILE=<filename>` explicitly when running this file.
+# Precondition: both devices already paired to the same desktop server;
+# `test-media/video` has the named fixture.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- scrollUntilVisible:
+    element: { text: "${VIDEO_FILE}" }
+    direction: DOWN
+- tapOn: "${VIDEO_FILE}"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Both devices' streams mount and are independently controllable — pause,
+# resume, seek on THIS device only affects THIS device's session.
+- tapOn: "Forward 10s"
+- tapOn: "Rewind 10s"
+- tapOn: { text: "Pause", optional: true }
+- tapOn: { text: "Play", optional: true }
+- assertVisible: "More options"
+- tapOn: "Back"
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }

@@ -1,0 +1,30 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 72 — Cancelling the "Skip Sign In?" bottom sheet (system Back / scrim
+# dismiss) keeps the user on Sign In and performs no skip (catalog backlog id
+# `08-sign-in-skip-confirm-cancel`). `SkipWarningScreen.onDismiss` just calls
+# `navController.popBackStack()` — there is no explicit "Cancel" button, so
+# dismissal is via system Back. Backend-free.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- assertVisible: "Welcome Back"
+
+- tapOn: "Skip"
+- waitForAnimationToEnd
+- assertVisible: "Skip Sign In?"
+- assertVisible: "Continue Without Account"
+- assertVisible: "Cloud sync and backup"
+- assertVisible: "Watch Together sessions"
+
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+- assertVisible: "Skip"
+- assertNotVisible: "Skip Sign In?"

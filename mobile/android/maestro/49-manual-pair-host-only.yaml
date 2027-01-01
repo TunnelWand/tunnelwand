@@ -1,0 +1,47 @@
+# 49 — Connect Hub "Connect manually": a host without a port uses the default
+# port 3030 (catalog backlog id `25-manual-pair-host-only`).
+#
+# 127.0.0.1 is the phone itself, where nothing listens, so the attempt fails at
+# once and the error names the port the app dialled.
+# No desktop needed, so CERT_SHA256 is just a well-formed placeholder.
+#
+# PRECONDITION: onboarding was completed once and no server is active, so the
+# app opens on the Connect Hub. An unreachable desktop no longer deactivates
+# the server, so from a paired device: with the desktop unreachable, open the
+# app (Home shows the server as Offline), tap "Pair again", then on the Connect
+# Hub tap the saved server and choose "Disconnect". Then run this flow.
+appId: com.tunnelwand
+env:
+  CERT_SHA256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR code"
+- tapOn: "Connect manually"
+- waitForAnimationToEnd
+- tapOn: "Server URL"
+- inputText: "127.0.0.1"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Pairing code"
+    direction: DOWN
+- tapOn: "Pairing code"
+- inputText: "ABCD-2345"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Certificate fingerprint"
+    direction: DOWN
+- tapOn: "Certificate fingerprint"
+- inputText: ${CERT_SHA256}
+- hideKeyboard
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Connection failed"
+    timeout: 15000
+- assertVisible:
+    text: ".*127\\.0\\.0\\.1:3030.*"
+- assertVisible: "Try again"
+- assertNotVisible: "Recently played"

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <string name="app_name">TunnelWand</string>
+
+    <!-- Connect Hub -->
+    <string name="label_server_management">Server management</string>
+    <string name="action_scan_qr_code">Scan QR code</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_connect_manually">Connect manually</string>
+    <string name="label_manual_connect">Manual connect</string>
+    <string name="label_server_url">Server URL</string>
+    <string name="placeholder_server_url_example">192.168.1.105:3030</string>
+    <string name="label_cert_fingerprint">Certificate fingerprint</string>
+    <string name="placeholder_cert_fingerprint">64-character SHA-256 from the desktop</string>
+    <string name="label_pairing_code">Pairing code</string>
+    <string name="placeholder_pairing_code">Enter pairing code</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_connecting">Connecting…</string>
+    <string name="status_pairing">Pairing with desktop…</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_checking">Checking…</string>
+    <string name="label_server_offline_hint">Can\'t reach this desktop right now. It stays paired.</string>
+    <string name="action_retry">Retry</string>
+    <string name="section_recent_servers">Recent servers</string>
+    <string name="label_video_browser">Video browser</string>
+    <string name="status_connected">Connected</string>
+    <string name="label_or">OR</string>
+    <string name="status_live">Live</string>
+    <string name="cd_view_connection_info">View connection info</string>
+    <string name="cd_remove_server">Remove server</string>
+    <string name="title_connection_info">Connection info</string>
+    <string name="label_name">Name</string>
+    <string name="label_host">Host</string>
+    <string name="label_port">Port</string>
+    <string name="label_address">Address</string>
+    <string name="action_close">Close</string>
+
+    <!-- Connection Error -->
+    <string name="title_connection_error">Connection error</string>
+    <string name="title_connection_failed">Connection failed</string>
+    <string name="title_troubleshooting_tips">Troubleshooting tips</string>
+    <string name="tip_check_wifi">Check that your phone is connected to WiFi</string>
+    <string name="tip_desktop_running">Make sure TunnelWand desktop app is running</string>
+    <string name="tip_same_network">Ensure both devices are on the same network</string>
+    <string name="tip_firewall">Check if your firewall is blocking connections</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_connect_different_server">Connect to different server</string>
+    <string name="fallback_connection_error_message">Could not connect to the server. The connection timed out or the server is unreachable.</string>
+
+    <!-- Delete server dialog -->
+    <string name="title_delete_server_confirm">Delete server?</string>
+    <string name="msg_delete_server_confirm">Are you sure you want to remove %1$s? This action cannot be undone.</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Edit server name dialog -->
+    <string name="title_edit_server_name">Edit server name</string>
+    <string name="label_server_name">Server name</string>
+    <string name="placeholder_server_name">Enter server name</string>
+    <string name="action_save">Save</string>
+
+    <!-- Server options sheet -->
+    <string name="menu_set_as_default">Set as default</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="menu_delete_server">Delete server</string>
+
+    <!-- Toasts -->
+    <string name="toast_default_server_updated">Default server updated</string>
+    <string name="toast_disconnected">Disconnected</string>
+    <string name="toast_server_renamed">Server renamed</string>
+    <string name="toast_server_deleted">Server deleted</string>
+
+    <!-- Server management -->
+    <string name="title_no_servers">No servers</string>
+    <string name="subtitle_no_servers">Add a server to get started. Scan a QR code or enter the server address manually.</string>
+    <string name="action_add_server">Add server</string>
+    <string name="section_saved_servers">Saved servers</string>
+    <string name="label_last_connected_on">Last connected: %1$s %2$d</string>
+    <string name="cd_server_options">Server options</string>
+    <string name="cd_more_options">More options</string>
+</resources>

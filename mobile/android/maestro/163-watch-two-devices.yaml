@@ -1,0 +1,96 @@
+# 163 — Device A creates a Watch Together session, device B joins, messages
+# are visible on both sides (catalog `163-watch-two-devices`).
+#
+# Two roles, one per physical/emulator device:
+#
+#   maestro --device <deviceA-serial> test --env ROLE=creator \
+#     mobile/android/maestro/163-watch-two-devices.yaml
+#   # read the invite code visible on device A's screen (see below), then:
+#   maestro --device <deviceB-serial> test --env ROLE=joiner \
+#     --env INVITE_CODE=<code-read-from-device-A> \
+#     mobile/android/maestro/163-watch-two-devices.yaml
+#
+# **Why a manual code-copy step, not automatic "Active Sessions Nearby"
+# discovery**: `WatchTogetherViewModel`'s `listSessions()` call
+# (`syncplay/sessions`, `service.rs`) is genuinely server-wide, so device B
+# COULD in principle discover device A's session without a code. But this
+# shared dev server has been running continuously across many prior e2e
+# batches and its in-memory `watch_sessions` store has accumulated many
+# stale "active" sessions with no distinguishing label beyond the generic
+# "Watch Together" row text (same ambiguity documented in
+# `164-chat-two-devices.yaml`'s header for the chat list) — there is no
+# reliable selector to pick device A's specific session out of that list.
+# The invite code is the one genuinely unique, deterministic identifier, so
+# this flow uses the manual-join path (the same UI path a real user would
+# use) instead of relying on nearby-session discovery.
+#
+# The creator half deliberately does NOT leave the session at the end (the
+# device is left sitting on the active-session screen) — repeated runs each
+# create a brand-new session with a fresh code, so this is safe to re-run.
+#
+# ROLE/INVITE_CODE have NO defaults and are NOT declared in an `env:` block
+# — verified live (inspecting the exact `defineVariablesCommand` sequence in
+# Maestro's own `commands-*.json` run log) that on this Maestro CLI install,
+# a flow-declared `env:` default is applied AFTER `--env` on the command
+# line and silently OVERWRITES it — backwards from normal CLI-flag-beats-
+# file-default precedence. A flow that declares `env: { ROLE: "creator" }`
+# ignores `--env ROLE=joiner` entirely and always runs the creator branch.
+# Omitting the `env:` block is required, not stylistic, for `--env` to
+# actually take effect — ALWAYS pass `--env ROLE=...` explicitly.
+# Precondition: both devices already paired to the same desktop server.
+# NOTE: the session screen is tabbed ("Now Playing" / "Chat"). The invite
+# code renders as the bare code in a hero block, not "Code <code>", so
+# anchor on the tab label rather than the code text.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+- runFlow:
+    when:
+      true: ${ROLE == 'creator'}
+    commands:
+      - tapOn: "Start watching together"
+      - extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+      - assertVisible: "Leave"
+      - tapOn: "Chat"
+- waitForAnimationToEnd
+- tapOn: "Type a message..."
+      - inputText: "tw-e2e-163-from-creator"
+      - tapOn: "Send"
+      - waitForAnimationToEnd
+      - extendedWaitUntil: { visible: "tw-e2e-163-from-creator", timeout: 10000 }
+      # Session stays open here — read the invite code off the screen
+      # (the "Code …" text) to feed the joiner role on the other device.
+
+- runFlow:
+    when:
+      true: ${ROLE == 'joiner'}
+    commands:
+      - assertVisible: "Enter session code"
+      - tapOn: "Enter session code"
+      - inputText: ${INVITE_CODE}
+      - hideKeyboard
+      - tapOn: "Join"
+      - extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+      - assertNotVisible: "Session not found or not live"
+      - assertVisible: "Leave"
+      # Creator's earlier message is visible from the joiner's side too.
+      - extendedWaitUntil: { visible: "tw-e2e-163-from-creator", timeout: 10000 }
+      - tapOn: "Chat"
+- waitForAnimationToEnd
+- tapOn: "Type a message..."
+      - inputText: "tw-e2e-163-from-joiner"
+      - tapOn: "Send"
+      - waitForAnimationToEnd
+      - extendedWaitUntil: { visible: "tw-e2e-163-from-joiner", timeout: 10000 }
+      # Cleanup: joiner leaves (creator's own session is left running by design — see header).
+      # No hideKeyboard: it Backs out of this screen. Send already drops the IME.
+      - tapOn: "Leave"
+      - extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }

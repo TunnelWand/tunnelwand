@@ -1,0 +1,23 @@
+# Onboarding smoke — verifies the app launches and renders one of the
+# known entry screens. No taps, no assertions about specific buttons — the
+# point is "did the app cold-start without crashing and land on something
+# recognisable?"
+#
+# Usage:
+#   maestro test mobile/android/maestro/00-onboarding-smoke.yaml
+
+appId: com.tunnelwand
+---
+
+- launchApp:
+    clearState: true
+
+- waitForAnimationToEnd
+
+# The "TunnelWand" text appears on every entry screen (Welcome / Privacy &
+# Terms / Connect Hub). If we see it within 8 seconds of cold start the
+# smoke passes.
+- extendedWaitUntil:
+    visible:
+      text: "TunnelWand"
+    timeout: 8000

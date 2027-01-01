@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_title">Scan document</string>
+    <string name="scan_start_error">Couldn\'t start scanner</string>
+    <string name="scan_uploading_progress">Uploading page %1$d/%2$d</string>
+    <string name="scan_button_label">Scan a document</string>
+</resources>

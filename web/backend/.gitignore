@@ -1,0 +1,24 @@
+.env
+.env.local
+docker-compose.override.yml
+docker-data/
+
+# Machine-specific. .bitspinor-provisioned is a leftover of older setups and
+# holds a secret, so it stays ignored.
+go.work
+go.work.sum
+.bitspinor-provisioned
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+tmp/
+
+# Production secrets, read by deploy.sh
+.env.production
+.neon
+node_modules/

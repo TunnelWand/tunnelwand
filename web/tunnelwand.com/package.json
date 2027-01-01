@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "cf deploy frontend" },
+  "devDependencies": { "cf": "1.2.0" }
+}

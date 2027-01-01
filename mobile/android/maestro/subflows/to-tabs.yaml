@@ -1,0 +1,12 @@
+# The tab bar only shows on Home, Saved, Messages and Settings. From a screen
+# above one of them, go back until the bar is there.
+appId: com.tunnelwand
+---
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: "nav_home"
+    commands:
+      - pressKey: Back
+      - waitForAnimationToEnd

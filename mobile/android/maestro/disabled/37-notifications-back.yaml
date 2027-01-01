@@ -1,0 +1,20 @@
+# 37 — Notifications screen has a working Back button.
+# Regression: the Notifications screen previously had no back arrow, so it was a
+# dead-end (only system Back worked). Home → bell icon → Notifications → tap the
+# top-bar Back arrow → return to Home. Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+# Bottom-nav Home (testTag, device-independent — "Home" text also appears as a breadcrumb).
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+# Top-bar notifications bell (contentDescription).
+- tapOn: "Notifications"
+- extendedWaitUntil: { visible: "Notifications", timeout: 8000 }
+# The Back arrow must exist (this is the regression) and must return to Home.
+- assertVisible: "Back"
+- tapOn: "Back"
+- waitForAnimationToEnd
+# Back on Home: the Library/Downloads shortcuts are unique to the Home tab.
+- assertVisible: "Browse files"

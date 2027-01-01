@@ -1,0 +1,82 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 74 — Create Account field validation: invalid username, invalid email,
+# short password, and a password/confirm mismatch each show their live,
+# per-field error from `AuthUiState` in AuthViewModel.kt (catalog backlog id
+# `10-create-account-validation`). Backend-free — submission itself is
+# intentionally not exercised here.
+#
+# Note: "Create Account" is the screen title AND the submit button's label
+# (two distinct nodes with identical full-string text), so this flow does not
+# assert the button's `enabled` state by text — that's covered unambiguously
+# by `07-sign-in-validation`'s "Sign In" button instead. Here we assert the
+# unambiguous per-field error strings only.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+- tapOn: "Create account"
+- assertVisible: "Create Account"
+
+# Username: too short, then invalid characters, then valid.
+- tapOn: "Choose a username"
+- inputText: "ab"
+- assertVisible: "Username must be at least 3 characters"
+- eraseText: 5
+- inputText: "bad user!"
+- assertVisible: "Username can only contain letters, numbers, and underscores"
+- eraseText: 15
+- inputText: "valid_user1"
+- assertNotVisible: "Username must be at least 3 characters"
+- assertNotVisible: "Username can only contain letters, numbers, and underscores"
+
+# Email: invalid, then valid.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "you@example.com"
+    direction: DOWN
+- tapOn: "you@example.com"
+- inputText: "not-an-email"
+- assertVisible: "Please enter a valid email address"
+- eraseText: 20
+- inputText: "user@example.com"
+- assertNotVisible: "Please enter a valid email address"
+
+# Password: too short, then long enough. The field sits low enough that the
+# on-screen keyboard covers its error text, so hide the keyboard before each
+# assertion. Focus (and the typed text) survive `hideKeyboard` — it only
+# dismisses the IME — so `eraseText`/`inputText` keep targeting the same
+# field without re-tapping it (it has no stable text selector once populated,
+# since it's password-masked).
+- scrollUntilVisible:
+    element: "Create a password"
+    direction: DOWN
+- tapOn: "Create a password"
+- inputText: "short1"
+- hideKeyboard
+- assertVisible: "Password must be at least 8 characters"
+- eraseText: 10
+- inputText: "longenoughpw1"
+- hideKeyboard
+- assertNotVisible: "Password must be at least 8 characters"
+
+# Confirm password: mismatch, then matching.
+- scrollUntilVisible:
+    element: "Confirm your password"
+    direction: DOWN
+- tapOn: "Confirm your password"
+- inputText: "differentpw1"
+- hideKeyboard
+- assertVisible: "Passwords do not match"
+- eraseText: 15
+- inputText: "longenoughpw1"
+- hideKeyboard
+- assertNotVisible: "Passwords do not match"

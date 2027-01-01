@@ -1,0 +1,52 @@
+# 81 — Long / unicode / spaced file and folder names render and remain
+# tappable (catalog `53-library-long-unicode-names`).
+# Fixtures: test-media/other/ünïcødé_名前.txt (unicode), and
+# test-media/video/Nested Folder/Season 01/episode 1 (with spaces).mp4
+# (long path with spaces, nested 2 levels deep).
+# Precondition: app already paired; library has the test-media corpus.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+
+# ── Unicode filename: renders and is a safe no-op (no doc viewer yet) ──────────
+# A .txt file is non-media, so it's hidden by default (Library tab overhaul) —
+# reveal it with "Show all files" before asserting it renders/is a no-op tap.
+- tapOn: "other"
+- waitForAnimationToEnd
+- tapOn: "Show all files"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "ünïcødé_名前.txt" }
+    direction: DOWN
+- tapOn: "ünïcødé_名前.txt"
+- waitForAnimationToEnd
+- assertVisible: "ünïcødé_名前.txt"
+- pressKey: Back
+- waitForAnimationToEnd
+
+# ── Long nested path with spaces: folder navigation + playable file ───────────
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "Nested Folder" }
+    direction: DOWN
+- tapOn: "Nested Folder"
+- waitForAnimationToEnd
+- assertVisible: "Season 01"
+- tapOn: "Season 01"
+- waitForAnimationToEnd
+- assertVisible: "episode 1 (with spaces).mp4"
+- tapOn: "episode 1 (with spaces).mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "episode 1 (with spaces).mp4"

@@ -1,0 +1,41 @@
+# 04 — Search the library; open a result if there is one.
+#
+# Note: `GET /api/v1/videos/search` (wired up in the fix documented in
+# `84-search-exact-result.yaml`'s header) does a live, recursive,
+# case-insensitive filename search over the configured library roots — not
+# a DB-scanned index. It reliably returns a match for "mp4" against this
+# suite's fixtures, but this flow still tolerates "No results found" as a
+# valid "search executed" state (e.g. a desktop with no library folders
+# configured), and only opens a result when one actually renders.
+#
+# Precondition: app already paired (run pairing flow / 01).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Search"
+- extendedWaitUntil:
+    visible: "Search files..."
+    timeout: 8000
+- tapOn: "Search files..."
+- inputText: "mp4"
+- waitForAnimationToEnd
+# Search executed → either matches render or the no-results state shows.
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$|No results found"
+    timeout: 10000
+# If a real result is present, open it and confirm the player mounts.
+- runFlow:
+    when:
+      visible: ".*\\.(mp4|mkv|webm|mov)$"
+    commands:
+      - tapOn:
+          text: ".*\\.(mp4|mkv|webm|mov)$"
+          index: 0
+      - extendedWaitUntil:
+          visible: "More options"
+          timeout: 20000

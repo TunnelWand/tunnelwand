@@ -1,0 +1,28 @@
+# 118 — Mark all notifications read (catalog `111-notifications-mark-all-read`).
+# **Assumption, not fully verified live**: notifications are purely
+# server-driven (`NotificationsRepository.listNotifications()` — no
+# client-generated entries), and this shared dev desktop currently has zero
+# notifications (see `117-notifications-empty.yaml`), so the "at least one
+# unread notification" precondition this catalog item needs isn't met here.
+# The tap itself is scripted defensively (optional) so this flow is still
+# safe to run and does verify: the action icon is reachable/tappable with no
+# crash regardless of list state, and `markAllRead()`'s optimistic update
+# (`notifications.map { it.copy(isRead = true) }`) doesn't error when the
+# list is empty (a no-op, not a crash).
+# Precondition: app already paired; a live population of unread
+# notifications would need to originate from the desktop backend (out of
+# Android's control) to fully exercise the "unread → read" visual change.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Notifications"
+- extendedWaitUntil: { visible: "Notifications", timeout: 8000 }
+- tapOn: "Mark all read"
+- waitForAnimationToEnd
+# Still on Notifications, no crash, no error banner.
+- assertVisible: "Notifications"
+- assertNotVisible: "Failed to mark all read"

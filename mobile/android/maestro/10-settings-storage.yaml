@@ -1,0 +1,26 @@
+# 10 — Settings → Storage screen.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "ACCOUNT"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Storage Management"
+    direction: DOWN
+- tapOn: "Storage Management"
+# The Storage screen's button carries the live cache size — e.g.
+# "Clear Cache (34.3 KB)". Maestro text matching is a FULL-string regex, so a
+# bare "Clear Cache" only matches on the rare occasions the cache is empty.
+- extendedWaitUntil:
+    visible: "Clear Cache.*"
+    timeout: 8000

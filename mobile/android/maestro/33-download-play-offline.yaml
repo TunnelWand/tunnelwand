@@ -1,0 +1,35 @@
+# 33 — Play a completed download offline (Tier 2.1 follow-up).
+# Download a video, wait for it to complete, then play it from the Downloads
+# screen — the player sources the local file (no streaming).
+# Precondition: app already paired; library has test-media/video (small files).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: "Options", index: 0 }
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+# Open Downloads and wait for the download to finish.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil:
+    visible: "Completed"
+    timeout: 30000
+# Play the completed download → player mounts from the local file.
+- tapOn:
+    text: "Play"
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 15000

@@ -1,0 +1,50 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 78 — Auth screens (Sign In, Create Account, Forgot Password) stay usable
+# under a large system font: every core anchor is still reachable via the
+# screen's existing `verticalScroll`, nothing is clipped out of the
+# accessible tree, and navigation still works (catalog backlog id
+# `14-large-font-auth`).
+#
+# Maestro cannot change the system font scale itself, so this flow is
+# meaningful only when the device/emulator font scale is bumped BEFORE
+# running it, and restored after:
+#
+#   adb -s <serial> shell settings put system font_scale 1.3
+#   maestro --device <serial> test mobile/android/maestro/78-large-font-auth.yaml
+#   adb -s <serial> shell settings put system font_scale 1.0
+#
+# Run at default scale it still passes (regression-safe), but only proves
+# large-font-specific layout issues when actually run with an enlarged
+# font_scale. Backend-free.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- assertVisible: "Welcome Back"
+- assertVisible: "Email"
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+- tapOn: "Create account"
+- assertVisible: "Create Account"
+- scrollUntilVisible:
+    element: ".*Already have an account.*"
+    direction: DOWN
+
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+- tapOn: "Forgot password?"
+- assertVisible: "Forgot Password?"
+- assertVisible: "Send Reset Link"
+- scrollUntilVisible:
+    element: "Back to Sign In"
+    direction: DOWN
+- tapOn: "Back to Sign In"
+- assertVisible: "Welcome Back"

@@ -1,0 +1,42 @@
+# 107 — Downloads empty state (catalog `89-downloads-empty`).
+# Other flows in this suite (23, 31, 33, 42, download-location-picker-entry)
+# leave completed/failed downloads behind, so a clean run of this suite
+# won't naturally land on an empty Downloads screen. This flow forces the
+# state deterministically via Settings → Storage → "Clear Downloads" (a
+# real, always-available destructive action — no confirmation dialog) before
+# asserting the empty state, rather than relying on incidental ordering.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Storage Management" }
+    direction: DOWN
+- tapOn: "Storage Management"
+- extendedWaitUntil: { visible: "Other apps & system", timeout: 8000 }
+# Disabled ("nothing to clear") when there are already no downloads — either
+# way, we end up with zero downloads afterward.
+- tapOn:
+    text: "Clear Downloads.*"
+    optional: true
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil: { visible: "No Downloads", timeout: 10000 }
+- assertVisible: "No Downloads"
+- assertVisible: "Your downloads will appear here"
+# Filter chips still render over the empty state (All/Downloading/Completed/Failed).
+- assertVisible: "All"
+- assertVisible: "Completed"

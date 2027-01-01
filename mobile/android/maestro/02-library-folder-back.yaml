@@ -1,0 +1,63 @@
+# 02 — Regression: Library folder Back goes up one level.
+#
+# Bug it guards: inside a nested folder, the system Back button popped the whole
+# screen instead of going up one folder. Fixed by a BackHandler in
+# FileBrowserScreen.kt that calls viewModel.navigateBack().
+#
+# Expectation: from root → test-media → video, pressing system Back returns to
+# the `test-media` listing (up ONE level), still inside the browser — NOT kicked
+# out of the Library screen.
+#
+# Precondition: the app is already paired to a desktop whose library contains a
+# `test-media` folder with a `video` subfolder (run the pairing flow / 01 first).
+# No pairing code needed — a paired app auto-reconnects on launch.
+#
+# Usage:
+#   maestro test mobile/android/maestro/02-library-folder-back.yaml
+#
+# UPDATED (Library tab overhaul): folder browsing is now the secondary
+# "Browse folders" mode (top-bar toggle) — the default landing view is the
+# flat indexed Library. One more Back beyond this flow's two (i.e. a third,
+# from the Folders-mode root) now switches back to that Library view rather
+# than leaving the screen; not exercised here since this flow only goes two
+# levels deep and back.
+
+appId: com.tunnelwand
+---
+
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+
+# Descend two levels: root → test-media → video.
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "video"
+    timeout: 8000
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$"
+    timeout: 8000
+
+# System Back must go up ONE level (video → test-media), staying in the browser.
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"
+- assertVisible: "video"
+- assertVisible: "image"
+
+# One more Back: from the TOP-LEVEL folder (test-media) → the library root.
+# Regression guard for the root-boundary overshoot — Back must return to the
+# library-folders listing, NOT walk above the root into "Access denied".
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"
+- assertVisible: "test-media"
+- assertNotVisible: "Access denied"

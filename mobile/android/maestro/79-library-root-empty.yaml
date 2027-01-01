@@ -1,0 +1,38 @@
+# 79 — Library root empty state (catalog `50-library-root-empty`).
+#
+# ASSUMPTION / distinct precondition: unlike every other flow in this suite,
+# this one needs a desktop server paired with ZERO accessible library folders
+# configured (FileBrowserScreen.kt's `files.isEmpty() && currentPath.isBlank()`
+# branch). The standard dev setup used for the rest of this suite has
+# `test-media/` added as a library folder, so this flow will show the
+# POPULATED state (see `80-library-root-populated.yaml`) against that setup —
+# it only exercises the true empty state against a desktop with no library
+# folders added yet (e.g. right after first Pair, before adding any folder).
+#
+# Selectors verified against FileBrowserScreen.kt:
+#   TwEmptyState(title = "No library folders",
+#     subtitle = "Desktop has no accessible library folders configured.",
+#     actionLabel = "Refresh")
+#
+# UPDATED (Library tab overhaul): the default landing view is now the
+# indexed Library (`BrowseMode.Library`, primary), not raw folder browsing —
+# this flow's "no accessible library folders" empty state only exists in the
+# secondary "Browse folders" mode, reached via the top-bar toggle
+# (`contentDescription = "Browse folders"`).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- assertVisible: "No library folders"
+- assertVisible: "Desktop has no accessible library folders configured."
+- assertVisible: "Refresh"
+# Refresh re-runs the same (still-empty) browse call — must not crash or navigate away.
+- tapOn: "Refresh"
+- waitForAnimationToEnd
+- assertVisible: "No library folders"

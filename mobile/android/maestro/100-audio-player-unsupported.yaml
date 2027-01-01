@@ -1,0 +1,47 @@
+# 100 — Unsupported audio file: safe no-op (catalog `76-audio-player-unsupported`).
+#
+# BUG FIXED: `.pls` (a playlist POINTER file, not real audio — see
+# `scripts/README-test-media.md`) used to be absent from both
+# `PLAYABLE_VIDEO_EXTENSIONS` and `PLAYABLE_AUDIO_EXTENSIONS`
+# (`core/model/FileEntry.kt`), and `isPlayableAudio` fell back to
+# `mimeType.startsWith("audio/")` for unrecognized extensions. The desktop's
+# `/browse` response reports an `audio/*` mime type for `.pls` (playlist files
+# commonly register as `audio/x-scpls` via the `mime_guess` crate), so the row
+# was clickable and tapping it opened the real Now Playing screen with an
+# undecodable file (stuck "Unknown Artist - Unknown Album", 0:00 duration, no
+# error UI). Fixed by adding `.pls`/`.m3u`/`.m3u8` to an explicit
+# `NON_PLAYABLE_AUDIO_EXTENSIONS` exclusion checked before the mime-type
+# fallback in `isPlayableAudio`, so playlist files now join the same
+# "listed but not playable" bucket as `.pdf`/`.zip`/`.txt` etc. (see
+# `13-file-type-edge-cases.yaml`). This flow now asserts the fixed, safe
+# no-op behavior: tapping `.pls` in the file browser leaves the row visible
+# with no Now Playing screen and no crash.
+# Fixture: test-media/audio/playlist.pls.
+# Precondition: app already paired; library has test-media/audio.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "audio"
+# The first match is the "Audio" filter chip (the default filter hides audio);
+# the second is the folder.
+- waitForAnimationToEnd
+- tapOn: { text: "audio", index: 1 }
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "playlist.pls" }
+    direction: DOWN
+- tapOn: "playlist.pls"
+- waitForAnimationToEnd
+# Fixed behavior: safe no-op — row stays visible, no Now Playing screen opens.
+- assertVisible: "playlist.pls"
+- assertNotVisible: "Now Playing"
+- assertVisible: "Videos"

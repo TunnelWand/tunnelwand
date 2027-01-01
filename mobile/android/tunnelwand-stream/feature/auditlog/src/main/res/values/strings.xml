@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auditlog_title">Audit log</string>
+    <string name="auditlog_load_error_title">Couldn\'t load audit log</string>
+    <string name="auditlog_empty_title">No audit events</string>
+    <string name="auditlog_empty_subtitle">Security and activity events will appear here.</string>
+</resources>

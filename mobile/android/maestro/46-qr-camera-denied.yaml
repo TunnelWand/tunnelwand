@@ -1,0 +1,32 @@
+# 46 — Denying the camera permission on the QR scanner falls back to the
+# "Allow Camera" prompt + manual-entry button instead of crashing (catalog
+# backlog id `22-qr-camera-denied`).
+#
+# UPDATED (onboarding restructure): same entry-point fix as
+# 45-qr-scanner-entry.yaml — the "Sign in" -> "Skip" -> "Continue Without
+# Account" shortcut is gone, so this now needs the same "already paired once,
+# currently on the Connect Hub" precondition as 55-saved-server-connect.yaml.
+#
+# ConnectHubScreen redesign: same as 45 — Manual Connect is collapsed behind
+# a "Connect Manually" toggle by default, so the final assertion was updated
+# from the always-expanded "Manual Connect" to that collapsed toggle.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Scan QR Code"
+- waitForAnimationToEnd
+# System permission dialog wording varies by Android version/OEM.
+- tapOn:
+    text: "Deny|Don.?t allow|No thanks"
+    optional: true
+- waitForAnimationToEnd
+- assertVisible: "Allow Camera"
+- assertVisible: "Enter IP Address Manually"
+- assertNotVisible: "Searching for desktop..."
+# The manual-entry fallback must still work after a denied permission.
+- tapOn: "Enter IP Address Manually"
+- waitForAnimationToEnd
+- assertVisible: "Connect Manually"

@@ -1,0 +1,67 @@
+# 116 — Long/unicode chat message (catalog `109-chat-long-unicode-message`).
+#
+# **Tool limitation, verified live**: Maestro's `inputText` rejects any
+# non-ASCII text outright — "Unicode character input is not supported...
+# Please use ASCII characters" (github.com/mobile-dev-inc/maestro/issues/146).
+# Confirmed on this Maestro 2.5.1 install: `inputText` with emoji/Arabic/CJK
+# characters fails before even reaching the app; there is no `pasteText`
+# command in this version to route text through the clipboard instead. So
+# the "unicode" half of this catalog item cannot be driven by Maestro at
+# all — this is a Maestro constraint, not an app bug (the app itself accepts
+# and renders unicode fine; e.g. the corpus's `ünïcødé_名前.txt` fixture
+# renders correctly in `81-library-long-unicode-names.yaml`). Recorded in
+# the project skill's "Verified gotchas" list.
+#
+# What this flow actually covers: a long (200+ char) plain-ASCII message
+# through the real send path, confirming no crash/truncation-related failure
+# and that the composer clears afterward — the same send mechanics a long
+# unicode message would exercise, minus the character set Maestro can't type.
+#
+# **BUG FIXED (tracked bug #25, independently duplicated as #40)**: tapping
+# the top-bar "Back" button IMMEDIATELY after a chat Send used to not
+# navigate back — this flow and `38-chat-send.yaml` both reliably failed on
+# the final Back assertion. Root cause, confirmed live (not just a
+# Maestro-timing artifact — reproduced with raw `adb shell input tap` at the
+# real Back coordinates and a `uiautomator dump` of the live tree): the Send
+# button cleared the input text but never released focus from the message
+# field or hid the soft keyboard, so the IME stayed logically open right
+# after Send. The app's root Scaffold (`TunnelWandNavHost`) pads its
+# `NavHost` with Compose Material3's default `contentWindowInsets`
+# (`WindowInsets.safeDrawing`, which includes the IME inset); with the
+# keyboard still open, that padding kept reserving the keyboard's height,
+# and `ChatConversationScreen`'s own `TwTopAppBar` (holding the Back button)
+# was measured down to a `uiautomator`-confirmed `[0,0][0,0]` bounds for as
+# long as the IME stayed up — a real, unhittable dead zone, not a transient
+# race. Tapping Back before ever focusing the input worked fine (keyboard
+# never opened); a delayed tap worked once the keyboard happened to close.
+# Fix: `ChatConversationScreen.kt`'s Send `IconButton` now calls
+# `LocalFocusManager.current.clearFocus()` and
+# `LocalSoftwareKeyboardController.current?.hide()` alongside
+# `viewModel.sendMessage()`, closing the keyboard synchronously with the
+# send so the app bar never collapses. Verified via a `git stash` control
+# test: fails 100% of the time pre-fix, passes reliably post-fix (Back
+# bounds `[43,179][106,242]`, normal, confirmed via `uiautomator dump`
+# immediately after Send).
+# Precondition: app already paired; the desktop knows at least one linked
+# device to open a conversation with.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 8000 }
+- tapOn: "OnePlus CPH2649"
+- waitForAnimationToEnd
+- tapOn: "Type a message..."
+- inputText: "Long message test - repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat end of long message"
+- tapOn: "Send"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Long message test - repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat repeat end of long message"
+    timeout: 10000
+- assertVisible: "Type a message..."
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Messages"

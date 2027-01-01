@@ -1,0 +1,22 @@
+# 117 — Notifications empty state (catalog `110-notifications-empty`).
+# Verified live on a freshly-paired device: notifications are purely
+# server-driven (`NotificationsRepository.listNotifications()` has no local/
+# client-generated entries), and this shared dev desktop currently has none.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Notifications"
+- extendedWaitUntil: { visible: "Notifications", timeout: 8000 }
+- assertVisible: "No Notifications"
+- assertVisible: "You're all caught up!"
+# The "Mark all read" action icon still renders over the empty state (it's
+# a no-op on an empty list, not hidden/disabled).
+- assertVisible: "Mark all read"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Browse files"

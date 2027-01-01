@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tunnelwand-db
+    environment:
+      POSTGRES_USER: tunnelwand
+      POSTGRES_PASSWORD: tunnelwand@dev
+      POSTGRES_DB: tunnelwand
+    # Loopback only: the password above is public, and this holds the accounts.
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tunnelwand"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # The backend does not use Redis. Kept behind a profile so that existing
+  # docker-compose.override.yml files which mention it stay valid.
+  redis:
+    image: redis:7-alpine
+    container_name: tunnelwand-redis
+    profiles: [redis]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── LOCAL DEV ONLY ──────────────────────────────────────────────────────────
+  # Mailpit: fake SMTP server that catches all outgoing emails.
+  # Web UI: http://localhost:8025
+  # Usage: docker compose --profile local up
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: tunnelwand-mailpit
+    profiles: [local]
+    ports:
+      # Loopback only: caught mail contains password reset links.
+      - "127.0.0.1:1025:1025"   # SMTP (your backend sends here)
+      - "127.0.0.1:8025:8025"   # Web UI (view caught emails)
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ALLOW_INSECURE: true  # no TLS needed locally
+
+  # ── PRODUCTION ONLY ─────────────────────────────────────────────────────────
+  # docker-mailserver: real Postfix + Dovecot mail server.
+  # Usage: docker compose --profile prod up
+  # Setup: see docs/mail-server-setup.md
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    container_name: tunnelwand-mailserver
+    profiles: [prod]
+    hostname: mail.tunnelwand.app     # must match your MX DNS record
+    ports:
+      - "25:25"     # SMTP (inbound from other mail servers)
+      - "587:587"   # Submission (your backend sends here)
+      - "993:993"   # IMAPS (optional inbox access)
+    volumes:
+      - maildata:/var/mail
+      - mailstate:/var/mail-state
+      - maillogs:/var/log/mail
+      - ./docker-data/dms/config:/tmp/docker-mailserver
+      - ./docker-data/dms/certs:/etc/letsencrypt   # mount your TLS certs
+    environment:
+      ENABLE_RSPAMD: 1
+      ENABLE_CLAMAV: 0        # disable antivirus to save RAM (enable if you have >2GB spare)
+      ENABLE_FAIL2BAN: 1
+      SSL_TYPE: letsencrypt
+      OVERRIDE_HOSTNAME: mail.tunnelwand.app
+    cap_add:
+      - NET_ADMIN             # required for fail2ban
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ss", "-lntp", "|", "grep", "master"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pgdata:
+  maildata:
+  mailstate:
+  maillogs:

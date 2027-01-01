@@ -1,0 +1,32 @@
+# 85 — Search: partial/substring term matches multiple files
+# (catalog `57-search-partial-result`).
+# "bbb_h264" (a prefix, not a full filename) should match both
+# bbb_h264_720p_2mb.mp4 and bbb_h264_1080p_30mb.mp4.
+#
+# FIXED: `GET /api/v1/videos/search` now exists and is wired end-to-end on
+# both sides — see `84-search-exact-result.yaml`'s header for the full
+# finding and fix. The desktop route does a recursive, case-insensitive
+# substring match on filename, so a partial term like "bbb_h264" correctly
+# returns every file whose name contains it. Verified live against the dev
+# server and re-run through this flow.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Search"
+- extendedWaitUntil: { visible: "Search files...", timeout: 8000 }
+- tapOn: "Search files..."
+- inputText: "bbb_h264"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*bbb_h264.*\\.mp4$"
+    timeout: 10000
+- assertNotVisible: "No results found"
+# Both partial matches should be present, not just one.
+- assertVisible: "bbb_h264_720p_2mb.mp4"
+- assertVisible: "bbb_h264_1080p_30mb.mp4"

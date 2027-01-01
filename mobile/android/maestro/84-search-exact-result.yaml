@@ -1,0 +1,48 @@
+# 84 — Search: exact filename match (catalog `56-search-exact-result`).
+#
+# FIXED: `GET /api/v1/videos/search` (the endpoint `FileApi.kt` calls,
+# `core/network/.../FileApi.kt:23-24`) previously did not exist on the
+# desktop server (confirmed 404 via curl; no route in
+# `desktop/tunnelwand-desktop/src-tauri/src/features/server/router.rs`), and
+# even the endpoint that did exist, `FileRepositoryAdapter.searchVideos`, never
+# called it — it filtered a non-recursive `browse()` of the library root
+# instead, which only ever lists top-level folders, so it could never surface
+# an actual video file. Both are fixed: the desktop now registers
+# `GET /api/v1/videos/search?q=<term>` (recursive, case-insensitive substring
+# match over the configured library roots — `features/media/handlers.rs`,
+# `search_handler`/`search_dir_for_matches`), and
+# `FileRepositoryAdapter.searchVideos` now calls `fileApi.searchVideos(query)`
+# and maps the `VideoDto` results to `FileEntry`. Verified live against the
+# dev server and re-run through this flow.
+#
+# The final tap uses `index: 1` because the query text sitting in the
+# TextField ("bbb_h264_720p_2mb.mp4") is itself a visible-text match for the
+# same string as the result row's filename — `tapOn` would otherwise resolve
+# to the search field (index 0) and just re-focus it instead of opening the
+# file.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Search"
+- extendedWaitUntil: { visible: "Search files...", timeout: 8000 }
+- tapOn: "Search files..."
+- inputText: "bbb_h264_720p_2mb.mp4"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "bbb_h264_720p_2mb.mp4"
+    timeout: 10000
+# NOTE: the assertVisible above matches the query still sitting in the
+# TextField even before any real result renders — it is NOT proof of a
+# result. The assertion below is the real check, and is the one that
+# currently fails (see BUG FOUND above).
+- assertNotVisible: "No results found"
+- tapOn:
+    text: "bbb_h264_720p_2mb.mp4"
+    index: 1
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }

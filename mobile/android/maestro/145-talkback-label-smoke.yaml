@@ -1,0 +1,61 @@
+# 145 — Accessibility labels for primary icon buttons, where testable
+# (catalog `145-talkback-label-smoke`).
+#
+# This does NOT enable the real TalkBack service — doing so changes the
+# entire touch/tap gesture model (single tap = focus, double tap = activate)
+# and would break every coordinate-free selector in this whole suite, which
+# already relies on Maestro reading the same underlying Compose semantics
+# tree TalkBack reads from. Known limitation, same class as the "Maestro
+# cannot fully inspect PiP" note in the skill's Known Limits. Instead, this
+# flow asserts that the primary icon-only buttons actually expose a real,
+# non-null `contentDescription` — i.e. they're in the accessible tree with a
+# meaningful label at all (verified against source: `HomeScreen.kt` gives
+# Search/Messages/Notifications/Back real labels; player transport controls
+# and `TwTopAppBar`'s Back button do the same — see the flow's asserts).
+#
+# Spot-checked (not exhaustive) while writing this: decorative icons inside
+# already-labeled rows (e.g. the "Remove from Recently Played" dropdown
+# item's leading delete icon in `HomeScreen.kt`) correctly use
+# `contentDescription = null` — that's the right call (avoids double
+# announcement), not a gap. A full repo-wide a11y audit is out of scope here.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+
+# Bottom nav: contentDescription == destination.label (TunnelWandNavHost.kt),
+# reachable both by testTag and by the same text a screen reader would speak.
+- pressKey: Back
+- assertVisible: { id: "nav_home" }
+- assertVisible: { id: "nav_saved" }
+- assertVisible: { id: "nav_settings" }
+
+# Home search field.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- extendedWaitUntil: { visible: "Recently Played", timeout: 10000 }
+- assertVisible: "Search every file"
+
+# Player transport controls.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- assertVisible: "Back"
+- assertVisible: "More options"
+- assertVisible: "Forward 10s"
+- assertVisible: "Rewind 10s"
+- tapOn: "Back"
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }

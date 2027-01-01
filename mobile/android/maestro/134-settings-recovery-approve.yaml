@@ -1,0 +1,59 @@
+# 134 — Desktop creates a recovery challenge, Android refreshes and approves
+# it (catalog `134-settings-recovery-approve`).
+#
+# **Best-effort, two-phase — NOT independently verifiable by this Maestro
+# flow alone.** Read from source (`desktop/tunnelwand-desktop/src-tauri/src/
+# features/settings/commands.rs`): `start_mobile_recovery_challenge` is a
+# `#[tauri::command]` — plain Tauri IPC, invoked only from the desktop
+# frontend's "Forgot PIN?" flow (`src/routes/login/+page.svelte`) or Settings
+# page. Unlike pairing codes, there is no `#[cfg(debug_assertions)]` HTTP
+# shortcut for it (checked `features/server/router.rs` — only
+# `/api/v1/auth/pair-code` gets that treatment), and the challenge itself
+# lives in an in-memory `RwLock<Vec<DesktopRecoveryChallenge>>`, not the
+# database, so there's no DB-level shortcut either. Creating a live challenge
+# requires literally driving the desktop Tauri webview UI, which is outside
+# this Maestro/Android session's tooling (no WebdriverIO/browser automation
+# available here).
+#
+# Phase 1 (manual / desktop-side, NOT scripted here): on the desktop app,
+# open the login/lock screen → "Forgot PIN?" → start mobile recovery. This
+# mints a challenge with a short match code and makes it visible to
+# `GET /api/v1/recovery/challenges`.
+# Phase 2 (this flow): Settings → "Desktop recovery approvals" → refresh →
+# the challenge's code renders → tap "Approve" → the request disappears and
+# "Desktop recovery approved." shows.
+#
+# This flow is written correctly against the intended UI (verified against
+# `SettingsScreen.kt`'s `items(uiState.recoveryChallenges)` block and
+# `SettingsViewModel.approveRecoveryChallenge()`), but was NOT run end-to-end
+# in this batch — only the deterministic "still reachable, doesn't crash"
+# half is guaranteed to pass without Phase 1. See `133-settings-recovery-
+# no-requests.yaml` for that deterministic half as a standalone flow.
+# Precondition: app already paired; a fresh (<TTL) desktop recovery
+# challenge exists (Phase 1 above).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Desktop recovery approvals" }
+    direction: DOWN
+- tapOn: "Desktop recovery approvals"
+- waitForAnimationToEnd
+
+# Only meaningful once Phase 1 has run — a real challenge code renders.
+- extendedWaitUntil:
+    visible: "Match this code on the desktop recovery screen"
+    timeout: 8000
+- tapOn: "Approve"
+# Subtitle becomes `recoveryMessage` ("Desktop recovery approved."), not the
+# original default text — see SettingsScreen.kt's subtitle `when` branch order.
+- extendedWaitUntil:
+    visible: "Desktop recovery approved."
+    timeout: 8000
+- assertNotVisible: "Match this code on the desktop recovery screen"

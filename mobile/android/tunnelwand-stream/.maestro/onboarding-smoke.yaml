@@ -1,0 +1,11 @@
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- assertVisible: "TunnelWand"
+- assertVisible: "Your desktop. In your pocket."
+- assertVisible: "Get Started"
+- tapOn: "Get Started"
+- assertVisible: "Privacy & Terms"
+- assertVisible: "Privacy Policy"
+- assertVisible: "Terms of Service"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the downloads folder (see DownloadsDirectory.kt); nothing else can be shared. -->
+<paths>
+    <external-files-path name="downloads" path="Download/downloads/" />
+    <files-path name="internal_downloads" path="downloads/" />
+</paths>

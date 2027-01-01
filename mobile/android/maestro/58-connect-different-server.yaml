@@ -1,0 +1,56 @@
+# 58 — "Connect to Different Server" on the Connection Error screen returns to
+# the Connect Hub with a clean manual-connect form (catalog backlog id
+# `34-connect-different-server`). Same underlying behavior as
+# 57-server-error-retry.yaml (ConnectionViewModel.retryConnection() + pop back
+# stack) — this exercises the second button on the same screen. No live backend
+# required.
+#
+# Regression coverage (fix batch F1): same ConnectionViewModel scope-mismatch
+# bug as 57-server-error-retry.yaml — this flow used to fail the same way
+# (infinite bounce back to the error screen). Fixed in ConnectionNavigation.kt
+# by graph-scoping ConnectHubRoute's ViewModel; this flow now passes.
+#
+# UPDATED (onboarding restructure): the "Sign in" -> "Skip" -> "Continue
+# Without Account" shortcut into a fresh Connect Hub no longer exists —
+# PRECONDITION is now the same as 55-saved-server-connect.yaml: device
+# already paired once, app currently resolves to the Connect Hub.
+#
+# ConnectHubScreen redesign + a separate, unrelated TLS-certificate-pinning
+# change (see 50-manual-pair-host-port.yaml's header) both affect the trigger
+# for this flow, but not its actual subject (the "Connect to Different
+# Server" button's navigation) — see 57-server-error-retry.yaml's header for
+# the full explanation of both changes:
+# - Manual Connect is now collapsed behind a "Connect Manually" toggle (tap
+#   to expand), and the form's submit button now reads "Connect".
+# - ConnectionViewModel.connectManually() no longer attempts a real network
+#   connection — it's now a synchronous, input-independent refusal, so this
+#   still reliably (and now faster) reaches the Connection Error screen.
+# - `showManualForm` resets to collapsed after the pop-back round trip, so
+#   the final assertion was updated from "Manual Connect"/"Server URL" to the
+#   collapsed "Connect Manually" toggle.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Connect Manually"
+- waitForAnimationToEnd
+- tapOn: "Server URL"
+- inputText: "10.255.255.1:9999"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Pairing Code"
+    direction: DOWN
+- tapOn: "Pairing Code"
+- inputText: "0000-0000"
+- hideKeyboard
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Connect to Different Server"
+    timeout: 5000
+- tapOn: "Connect to Different Server"
+- waitForAnimationToEnd
+- assertVisible: "Connect Manually"
+- assertNotVisible: "Videos"

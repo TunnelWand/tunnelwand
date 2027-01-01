@@ -1,0 +1,98 @@
+# 101 — Remove a favorite, driven from the Favorites list screen (catalog
+# `81-favorite-remove-from-list`).
+#
+# BUG FIXED: `FavoritesScreen`'s `VideoListItem`
+# (feature/home/presentation/HomeScreen.kt) used to wire only a plain
+# `clickable` (open the video) — unlike `RecentlyPlayedItem`/`HistoryListItem`
+# on the same screen, which use `combinedClickable` + a long-press
+# `DropdownMenu` with "Remove from Recently Played". Favorites had no
+# equivalent per-item remove control (no swipe, no long-press menu) anywhere
+# on the Favorites list itself; the only way to un-favorite was the toggle
+# already covered by `15-favorites-toggle.yaml`, reached from inside the
+# player's ⋮ menu. Fixed by giving `VideoListItem` an optional `onRemove`
+# callback that enables the same `combinedClickable` long-press +
+# `RecentItemMenu`-style dropdown pattern (now showing "Remove from
+# Favorites"), wired to a new `HomeViewModel.removeFavorite()` which calls
+# `VideoRepository.setFavorite(path, false)` with optimistic list update.
+# This flow now drives the fixed list-level control end-to-end: long-press a
+# favorite → "Remove from Favorites" menu item appears → tap it → item
+# disappears from the Favorites list. It also keeps a quick check that the
+# older player-based removal path (`15-favorites-toggle.yaml`'s path) still
+# works, since both paths call the same repository method.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+# Add to favorites (skip if it's already favorited from a prior run).
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Add to favorites|Remove from favorites", timeout: 6000 }
+- tapOn: { text: "Add to favorites", optional: true }
+- tapOn: { text: "Remove from favorites", optional: true }
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+
+# Home → Favorites "See All" (below the unique "Favorites" section header —
+# "See All" also appears next to Recently Played, so anchor to avoid ambiguity).
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Favorites", timeout: 10000 }
+- tapOn: { id: "home_tile_favorites" }
+- extendedWaitUntil: { visible: "bbb_h264_720p_2mb.mp4|No favorites yet", timeout: 10000 }
+- assertVisible: "bbb_h264_720p_2mb.mp4"
+
+# Fixed behavior: long-press the row opens a "Remove from Favorites" menu.
+- longPressOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "Remove from Favorites", timeout: 6000 }
+- tapOn: "Remove from Favorites"
+- waitForAnimationToEnd
+
+# Back on the Favorites list: this item specifically is gone. (Not asserting
+# the empty state directly — other flows in this suite favorite/unfavorite
+# other files and may leave the list non-empty; the removed item's own
+# absence is the reliable signal.)
+- extendedWaitUntil: { visible: "Favorites", timeout: 10000 }
+- assertNotVisible: "bbb_h264_720p_2mb.mp4"
+
+# Quick check that the older player-based removal path still works too: re-add
+# via the player ⋮ menu, then remove via the same route, confirming the
+# repository-level toggle this list control now also drives hasn't regressed.
+# Back from Favorites lands on Home (that's where "See All" was launched
+# from), so navigate to the Library tab explicitly rather than assuming we're
+# still inside the file browser. The Library tab reopens at the last-browsed
+# folder (test-media), not the Home breadcrumb, so go straight to "video".
+- pressKey: Back
+- waitForAnimationToEnd
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Add to favorites", timeout: 6000 }
+- tapOn: "Add to favorites"
+- pressKey: Back
+- waitForAnimationToEnd

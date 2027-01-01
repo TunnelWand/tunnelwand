@@ -1,0 +1,34 @@
+# 133 — Recovery approvals: empty state (catalog
+# `133-settings-recovery-no-requests`).
+# `SettingsViewModel.refreshRecoveryChallenges()` runs once automatically in
+# `init {}`, so the Security section already reflects the "no requests"
+# state the moment Settings opens: `recoveryChallenges` is empty and the
+# default subtitle "Approve desktop password recovery from this phone"
+# renders (SettingsScreen.kt's `when` falls through to the `else` branch).
+# Tapping the row again calls `refreshRecoveryChallenges()` (its `onClick`)
+# and should return to the same empty state without crashing.
+# Precondition: app already paired; no live desktop recovery challenge exists
+# (the default/steady state — this is not seeded from Android).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Desktop recovery approvals" }
+    direction: DOWN
+- assertVisible: "Desktop recovery approvals"
+- assertVisible: "Approve desktop password recovery from this phone"
+- assertNotVisible: "Match this code on the desktop recovery screen"
+- assertNotVisible: "Approve"
+
+# Tapping the row re-triggers refreshRecoveryChallenges(); still empty, no crash.
+- tapOn: "Desktop recovery approvals"
+- extendedWaitUntil:
+    visible: "Approve desktop password recovery from this phone"
+    timeout: 8000
+- assertVisible: "Settings"

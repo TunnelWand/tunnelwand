@@ -1,0 +1,25 @@
+# 22 — Cut a clip (Clip Maker): mark start/end → Save → "Saved — clip #N".
+# ("Crop" in this app == the time-based clip trim; there is no spatial crop UI.)
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertVisible: "Mark end"
+- tapOn: { text: ".*Mark start.*", optional: true }
+- tapOn: "Mark end"
+- tapOn: "Save clip"
+- extendedWaitUntil: { visible: "Saved.*|Saving…", timeout: 15000 }
+- assertVisible: "Saved.*"

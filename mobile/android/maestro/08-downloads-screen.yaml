@@ -1,0 +1,16 @@
+# 08 — Downloads opens from the Home shortcut (empty state passes).
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- runFlow: subflows/to-tabs.yaml
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil:
+    visible: "No Downloads|Your downloads will appear here|Downloading|Completed"
+    timeout: 10000

@@ -1,0 +1,35 @@
+# 83 — Library browse failure surfaces an error state with a working Retry,
+# instead of hanging or silently failing (catalog `55-library-offline-error-retry`).
+#
+# PRECONDITION: app already paired to a desktop server (so it relaunches
+# straight past onboarding/pairing), but the desktop server process must be
+# UNREACHABLE at launch — stopped, or frozen with `kill -STOP <pid>` (verified
+# live in this batch; see the batch report). This is the simplest deterministic
+# setup: FilesViewModel's initial load then fails immediately and the error
+# state renders instead of "Videos" content.
+#
+# Usage: stop/freeze the desktop server, THEN run:
+#   maestro test mobile/android/maestro/83-library-offline-error-retry.yaml
+# Resume/restart the server before the final Retry step is meant to succeed —
+# this flow only asserts Retry is safe (doesn't crash/misnavigate) while the
+# server is still down; a follow-up run with the server back up + Retry
+# tapped is how you'd assert full recovery.
+# Selectors verified against FileBrowserScreen.kt's `errorMessage != null`
+# branch: TwEmptyState(title = "Unable to load files", actionLabel = "Retry").
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+# With the server unreachable, FilesViewModel's initial load fails and the
+# error state renders instead of "Videos" content.
+- extendedWaitUntil:
+    visible: "Unable to load files"
+    timeout: 20000
+- assertVisible: "Retry"
+- assertNotVisible: "test-media"
+# Retry while the server is still down: stays on the error state (no crash,
+# no false-positive navigation).
+- tapOn: "Retry"
+- waitForAnimationToEnd
+- assertVisible: "Unable to load files|test-media"

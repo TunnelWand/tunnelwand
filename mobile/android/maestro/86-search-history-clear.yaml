@@ -1,0 +1,50 @@
+# 86 — Search records recent queries and "Clear" removes the whole history
+# (catalog `59-search-history-clear`).
+# Selectors verified against SearchScreen.kt's RecentSearchesSection: header
+# "Recent Searches" + a "Clear" TextButton; the section renders nothing at all
+# once the history is empty (no separate empty-state copy).
+#
+# History recording is independent of whether search actually returns
+# results: `FilesViewModel.search()` calls `fileRepository.saveSearchQuery(query)`
+# unconditionally, before calling `searchVideos` — and it does so on every
+# keystroke (`onQueryChange = { viewModel.search(it) }` in SearchScreen.kt),
+# so each character typed becomes its own history row. This flow uses a
+# short nonsense query ("zzzqqq") for two reasons: (1) it's guaranteed not to
+# match any fixture under test-media/, so it hits a real "No results found"
+# — it must NOT reuse a real filename fragment (the previous version of this
+# flow used "bbb_hevc", which matches `bbb_hevc_720p_2mb.mp4` now that
+# `GET /api/v1/videos/search` is wired up end-to-end — see
+# `84-search-exact-result.yaml`'s header for the fix); and (2) it's short
+# enough that all of its per-keystroke history rows (z, zz, zzz, ...,
+# zzzqqq) still fit on screen without needing a scroll the plain (non-lazy)
+# RecentSearchesSection Column doesn't support.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Search"
+- extendedWaitUntil: { visible: "Search files...", timeout: 8000 }
+- tapOn: "Search files..."
+- inputText: "zzzqqq"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "No results found"
+    timeout: 10000
+# Clear the query text (not the history) — recent searches should surface,
+# including the query just run.
+- eraseText
+- waitForAnimationToEnd
+- assertVisible: "Recent Searches"
+- assertVisible: "zzzqqq"
+# Clear the whole history — the section (header + Clear button + entries)
+# disappears entirely.
+- tapOn: "Clear"
+- waitForAnimationToEnd
+- assertNotVisible: "Recent Searches"
+- assertNotVisible: "zzzqqq"
+- assertVisible: "Search files..."

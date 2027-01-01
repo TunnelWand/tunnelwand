@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NOTE: kept as Title Case, not sentence case, deliberately: this is
+         the app's own branded name for this screen (see Settings, Tools,
+         "My Clips") and is asserted verbatim (case sensitive) by
+         mobile/android/maestro/39-my-clips.yaml and app/src/androidTest's
+         SettingsSubroutesTest, both outside this module. -->
+    <string name="clips_title">My Clips</string>
+    <string name="content_desc_refresh">Refresh</string>
+    <string name="clips_load_error_title">Couldn\'t load clips</string>
+    <string name="clips_empty_title">No clips yet</string>
+    <string name="clips_empty_subtitle">Clips you make from the player appear here.</string>
+
+    <!-- Delete confirmation dialog -->
+    <string name="delete_clip_dialog_title">Delete clip?</string>
+    <string name="delete_clip_dialog_message">This clip will be permanently removed. This can\'t be undone.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Clip row actions -->
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="share_chooser_title">Share \"%1$s\"</string>
+</resources>

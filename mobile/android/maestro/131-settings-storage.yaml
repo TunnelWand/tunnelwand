@@ -1,0 +1,33 @@
+# 131 — Storage Management opens and Back returns to Settings (catalog
+# `131-settings-storage`).
+#
+# `10-settings-storage.yaml` and `32-storage-clear.yaml` already cover
+# opening Storage Management and the breakdown/Clear Cache mechanics; neither
+# asserts the Back button actually returns to Settings afterward, which is
+# the one genuinely uncovered part of this catalog scenario.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Storage Management" }
+    direction: DOWN
+- tapOn: "Storage Management"
+- extendedWaitUntil: { visible: "Clear Cache.*", timeout: 8000 }
+- assertVisible: "Storage"
+
+# Top-bar Back returns to Settings (not a dead end, not kicked to Home).
+# Note: Settings keeps its scroll position across the round trip (it was
+# already scrolled to STORAGE before navigating in), so "APPEARANCE" is
+# NOT necessarily back in view — assert the sticky top-bar title instead,
+# which is always visible regardless of scroll position.
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Settings"
+- assertVisible: "Storage Management"

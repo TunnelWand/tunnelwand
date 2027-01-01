@@ -1,0 +1,50 @@
+# 97 — Chapters screen against a file that actually carries chapter markers
+# (catalog `70-player-chapters`). Dedicated/fixture-specific version of the
+# generic subscreen-opens check in `21-player-menu-subscreens.yaml`.
+# Fixture: test-media/video/chaptered.mkv, muxed with two chapters
+# ("Intro" 0-3s, "Main" 3-6s — see scripts/fetch-test-media.sh).
+#
+# FIXED (bug #13 of the E2E tracked-bug batch): the desktop previously had no
+# `GET /api/v1/videos/{id}` endpoint at all, so the Android player's Chapters
+# screen always fell back to the real "No Chapters" empty state
+# ("This video does not contain chapter markers.") regardless of what the
+# file actually contained. The desktop now shells out to `ffprobe
+# -show_chapters` (see features/media/service.rs::probe_video_metadata) and
+# exposes chapters/subtitles/duration/resolution/codec via that endpoint;
+# Android's PlayerViewModel.loadVideoInfo() now calls it for any video that
+# isn't a completed offline download. This flow asserts the real parsed
+# chapter list, not the empty state — it should fail loudly again if either
+# side regresses.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "chaptered.mkv" }
+    direction: DOWN
+- tapOn: "chaptered.mkv"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Chapters", timeout: 6000 }
+- tapOn: "Chapters"
+- extendedWaitUntil:
+    visible: "Intro"
+    timeout: 8000
+- assertVisible: "00:00"
+- assertVisible: "Main"
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

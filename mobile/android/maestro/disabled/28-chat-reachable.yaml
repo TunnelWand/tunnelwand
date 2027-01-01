@@ -1,0 +1,22 @@
+# 28 — Chat is reachable (Tier-0 wiring): Home → Messages icon → Messages screen.
+# Previously ChatListRoute had no entry point. Open a conversation + message input
+# if a chat exists; otherwise the screen still renders (empty). Back returns Home.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- extendedWaitUntil: { visible: "Recently Played", timeout: 10000 }
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 10000 }
+# If a conversation exists, open it and confirm the composer renders (happy);
+# else the list/empty state is a valid render. Either way: no crash.
+- runFlow:
+    when: { visible: ".*" }
+    commands:
+      - tapOn: { text: "Type a message...", optional: true }
+# Back returns to Home (didn't get stuck).
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Recently Played"

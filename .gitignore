@@ -1,0 +1,133 @@
+# =====================================================
+# TunnelWand — root .gitignore
+# Covers desktop (Rust/Tauri + SvelteKit), Android (Kotlin/Gradle),
+# Go backend, marketing site, scripts, and legacy reference dirs.
+# =====================================================
+
+# ---- Generic build artefacts ----
+**/build/
+**/target/
+**/dist/
+**/out/
+**/.gradle/
+**/node_modules/
+**/.svelte-kit/
+**/.vite/
+**/coverage/
+**/.next/
+**/.turbo/
+**/.cache/
+
+# ---- Rust / Tauri ----
+**/Cargo.lock.bak
+**/*.rs.bk
+desktop/tunnelwand-desktop/src-tauri/gen/
+
+# ---- Tauri bundle outputs ----
+**/bundle/
+
+# ---- SvelteKit / Vite / Node ----
+**/.env.local
+**/.env.*.local
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/pnpm-debug.log*
+**/package-lock.json.bak
+
+# ---- Android / Gradle / Kotlin ----
+**/local.properties
+**/captures/
+**/.cxx/
+**/*.apk
+**/*.aab
+**/*.ap_
+**/*.dex
+**/keystore.properties
+**/release/*.keystore
+**/*.jks
+**/*.hprof
+**/proguard/
+
+# ---- Go ----
+**/vendor/
+**/*.exe
+**/*.test
+**/*.out
+**/go.work
+**/go.work.sum
+
+# ---- Python (scripts, generators) ----
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/.mypy_cache/
+**/venv/
+**/.venv/
+**/env/
+
+# ---- IDE / editor ----
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+*.iml
+**/*.iml
+*.swp
+*.swo
+*~
+*.bak
+.history/
+
+# ---- OS junk ----
+.DS_Store
+**/.DS_Store
+Thumbs.db
+**/Thumbs.db
+desktop.ini
+
+# ---- Secrets / env ----
+.env
+**/.env
+.env.local
+**/.env.local
+*.pem
+*.key
+**/*.pem
+**/*.key
+secrets/
+**/secrets/
+
+# ---- Logs ----
+*.log
+**/*.log
+logs/
+**/logs/
+
+# ---- TunnelWand runtime data (local DB, downloads, transcode outputs) ----
+# Only match the user-data directories Tauri creates at the project root,
+# NOT the source-tree modules like `core/data/` or `application/data/`.
+/data/
+/desktop/tunnelwand-desktop/data/
+desktop/tunnelwand-desktop/**/tunnelwand.db
+desktop/tunnelwand-desktop/**/tunnelwand.db-*
+
+# ---- Pencil design caches ----
+**/.fastembed_cache/
+*.pen.bak
+
+# ---- Misc ----
+*.orig
+*.rej
+.tmp/
+tmp/
+
+# Local streaming test fixtures (large binaries — not committed)
+test-media/
+
+# Replication bundles from tw-backup.sh (contain data — never commit)
+backups/
+
+# Local secrets
+.webui_secret_key

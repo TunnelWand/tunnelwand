@@ -1,0 +1,32 @@
+# 60 - reached through More > Servers. Requires: a paired, connected app.
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: "192.168.0.192:5697"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- runFlow: subflows/open-servers.yaml
+# The connected server's card has no options button, so disconnect to get the
+# saved-server row.
+- tapOn: "Disconnect"
+- tapOn: "Server options"
+- extendedWaitUntil:
+    visible: "Edit Server Name"
+    timeout: 5000
+- tapOn: "Edit Server Name"
+- extendedWaitUntil:
+    visible: "Server Name"
+    timeout: 5000
+# Select the whole name: eraseText only deletes what is before the cursor.
+- longPressOn:
+    text: "10\\.0\\.2\\.2:5798"
+    below: "Edit server name"
+- tapOn: "Select all"
+- inputText: "E2E Renamed Server"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "E2E Renamed Server"
+    timeout: 5000
+- assertVisible: "E2E Renamed Server"

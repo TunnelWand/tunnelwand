@@ -1,0 +1,24 @@
+# 14 — Search edge cases: no-results state + clear + recent searches.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Search"
+- extendedWaitUntil: { visible: "Search files...", timeout: 8000 }
+- tapOn: "Search files..."
+- inputText: "zzzqqq_no_such_file_xyz"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "No results found"
+    timeout: 8000
+- assertVisible: "Try a different search term or change filters."
+# Clear and re-search a term; recent searches should surface on an empty field.
+- eraseText
+- waitForAnimationToEnd
+- assertVisible:
+    text: "Recent Searches|Search files..."

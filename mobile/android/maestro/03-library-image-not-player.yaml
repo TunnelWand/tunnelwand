@@ -1,0 +1,65 @@
+# 03 — Regression: tapping an image must NOT open the video player.
+#
+# Bug it guards: image files opened the (black/broken) video player. Fixed in
+# core/model FileEntry.isPlayableVideo — a known image extension is never treated
+# as video, even if the server reports a video/* mime type. With no image viewer
+# yet, tapping an image is a no-op (we stay in the browser).
+#
+# UPDATED (Library tab overhaul): non-media files (images included) are now
+# hidden by default behind a "Show all files" toggle — FileBrowserScreen.kt's
+# `FileEntry.isMedia` gate — since tapping one never did anything. This flow
+# now also asserts that default-hidden state, then toggles it on to exercise
+# the tap against a now-visible image row.
+#
+# Precondition: app already paired; library has `test-media/image` with images
+# (run the pairing flow / 01 first).
+#
+# Usage:
+#   maestro test mobile/android/maestro/03-library-image-not-player.yaml
+
+appId: com.tunnelwand
+---
+
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+
+# Navigate root → test-media → image.
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "image"
+    timeout: 8000
+- tapOn: "image"
+- waitForAnimationToEnd
+
+# Default filter is Videos and non-media files are hidden — an images-only
+# folder renders the "filter hid everything" empty state, not the images.
+- extendedWaitUntil:
+    visible: "No videos in this folder"
+    timeout: 8000
+- assertNotVisible:
+    text: ".*\\.(jpg|jpeg|png|webp|gif|bmp)$"
+- tapOn: "Show all files"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(jpg|jpeg|png|webp|gif|bmp)$"
+    timeout: 8000
+
+# Tap an image — the video player must NOT open.
+- tapOn:
+    text: ".*\\.(jpg|jpeg|png|webp|gif|bmp)$"
+    index: 0
+- waitForAnimationToEnd
+- assertNotVisible: "More options"
+# Close whatever opened (viewer, chooser or dialog).
+- runFlow:
+    when:
+      notVisible: "Videos"
+    commands:
+      - back

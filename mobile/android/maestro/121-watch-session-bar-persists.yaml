@@ -1,0 +1,70 @@
+# 121 — The Watch Together session bar follows you out of the Watch screen.
+#
+# A session is a room with people in it, not a video with viewers: it has to
+# outlive both the video and the screen you started it on. The app-wide bar
+# (`WatchSessionBar`, mounted in `TunnelWandNavHost`'s `bottomBar` above the
+# NavigationBar) is what makes that visible — without it, walking to the
+# library to pick a video looks exactly like having left the room.
+#
+# This flow asserts the two halves that actually matter:
+#   1. the bar appears once a room exists and persists across a top-level
+#      navigation away from Watch;
+#   2. tapping it returns to the room.
+#
+# It does NOT assert the bar is hidden on the active-session screen itself
+# (`showSessionBar` excludes `WatchTogetherActiveRoute` and `PlayerRoute`):
+# a `assertNotVisible` on the testTag would also pass if the bar were broken
+# outright, so that exclusion is left to the code and its comment.
+#
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+# Rooms are created empty — no video is attached until someone opens one.
+- tapOn: "Start watching together"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+
+# Back out to the lobby. This is NOT Leave — the room keeps running and this
+# device is still in it, which is exactly the state the bar exists to show.
+# (The active-session screen is not a top-level destination, so it carries no
+# bottom navigation to tap; the lobby does.)
+- back
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+# Now leave the Watch section entirely. Stable testTag rather than the visible
+# label (same convention as `19-nav-tabs.yaml`) — "Library" also appears in
+# screen content.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- extendedWaitUntil: { visible: "Videos", timeout: 15000 }
+
+# The bar is the whole point: being in a room is ongoing state that the
+# library screen has to surface too.
+- assertVisible:
+    id: "watch_session_bar"
+# A room with no video yet says so, rather than rendering a blank title.
+- assertVisible: "Waiting for a video"
+
+# Tapping the bar is how you get back after wandering off to pick a video.
+- tapOn:
+    id: "watch_session_bar"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+
+# Clean up so the shared dev server doesn't accumulate rooms across runs
+# (same rationale as `163-watch-two-devices.yaml`'s header). Leaving also
+# clears the bar, since `disconnect()` resets `SyncPlaybackClient.activeSession`.
+- tapOn: "Leave"
+- waitForAnimationToEnd
+# Leaving returns to the screen the bar was tapped on.
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+- assertNotVisible:
+    id: "watch_session_bar"

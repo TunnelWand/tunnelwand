@@ -1,0 +1,60 @@
+# 91 — Corrupt video file fails gracefully (catalog `64-player-corrupt-file`).
+# Dedicated, focused version of the corrupt-file section already covered
+# (mixed in with other file types) by `13-file-type-edge-cases.yaml`.
+#
+# BUG FOUND AND FIXED (tracked bug #15): this flow originally found that
+# there was no visible player-error UI anywhere in the app — ExoPlayer's
+# `Player.Listener` in VideoPlayerScreen.kt had no `onPlayerError` override,
+# so a decode failure just froze the screen with zero feedback and no way to
+# recover other than backing out blind.
+#
+# Fix: `PlayerViewModel.kt` gained a `playerError: StateFlow<String?>` (same
+# nullable-message + dismiss shape as the existing `ClipMakerState.errorMessage`
+# / `dismissClipError()`), plus `setPlayerError()`, `dismissPlayerError()`, and
+# `retryPlayback()` (bumps a `retryTrigger` counter so the media-load
+# `LaunchedEffect` re-runs `setMediaItem`/`prepare` even when `streamUrl` is
+# unchanged). `VideoPlayerScreen.kt`'s `Player.Listener` now overrides
+# `onPlayerError`, maps `PlaybackException.errorCode` to a short message
+# ("This video appears to be corrupt or unsupported." for decode/parsing
+# errors, "Connection lost. Check your network and try again." for IO/network
+# errors, "Playback failed." otherwise), and a new compact in-player overlay
+# (`PlayerErrorOverlay.kt`, styled after `ConnectionErrorScreen`'s icon-in-a-
+# tinted-circle but NOT full-screen — the player stays mounted underneath)
+# shows the message with "Retry" and "Back" actions.
+#
+# Verified live: opening `corrupt_truncated.mp4` now shows "Playback failed" /
+# "This video appears to be corrupt or unsupported." with a working Retry
+# (re-attempts, fails again since the file is genuinely corrupt — expected)
+# and Back (returns to Videos) — see PR/session notes for the real
+# `maestro test` output.
+#
+# Fixture: test-media/video/corrupt_truncated.mp4 (a truncated/corrupt mp4).
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "corrupt_truncated.mp4" }
+    direction: DOWN
+- tapOn: "corrupt_truncated.mp4"
+- extendedWaitUntil: { visible: "Playback failed", timeout: 20000 }
+- assertVisible: "Playback failed"
+- assertVisible: "Retry"
+- assertVisible: "Back"
+- tapOn: "Retry"
+- extendedWaitUntil: { visible: "Playback failed", timeout: 15000 }
+- assertVisible: "Retry"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Videos"

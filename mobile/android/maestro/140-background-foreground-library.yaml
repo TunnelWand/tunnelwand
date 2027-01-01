@@ -1,0 +1,66 @@
+# 140 — Background the app from Library, foreground returns to Library
+# (catalog `140-background-foreground-library`).
+#
+# FINDING (verified live, and it's broader than this one flow — see below):
+# my original assumption that `pressKey: Home` + `launchApp: { clearState:
+# false }` simply resumes the same running instance turned out to be WRONG.
+# Verified via `adb shell pidof com.tunnelwand` before/after and via a
+# manual `adb shell am start -n com.tunnelwand/.MainActivity` (bypassing
+# Maestro's `launchApp` entirely, to rule out a Maestro-specific quirk):
+# even when the OS process is confirmed still alive (same PID), the Library
+# sub-navigation is lost and the screen resets to the Library ROOT, not the
+# subfolder that was open before backgrounding. Root cause, confirmed against
+# `AndroidManifest.xml`: `MainActivity` declares no `android:launchMode`
+# (defaults to `standard`), so re-delivering the MAIN/LAUNCHER intent — which
+# is exactly what both `launchApp` and a real user re-tapping the home-screen
+# app icon do — creates a NEW `MainActivity` instance on top of the task
+# instead of resuming the existing one, which mounts a fresh
+# `rememberNavController()` and loses the in-app back stack, even though the
+# process itself never died.
+#
+# This is NOT scoped to this flow: re-running the pre-existing
+# `43-audio-background-playback.yaml` in this same environment/session now
+# ALSO fails at the exact same step for the exact same reason ("Now
+# Playing" is gone after Home + relaunch) — see the batch report. Real
+# users returning via the task switcher/Recents (which resumes the existing
+# task without redelivering the launch intent) would not hit this; users who
+# background via Home and then tap the launcher icon again would.
+#
+# This flow therefore asserts the behavior that's actually reproducible with
+# the tooling available (no coordinate-based Recents-thumbnail tap, per this
+# suite's no-coordinates rule): after Home + relaunch, the app lands
+# somewhere library-shaped (root or otherwise) without crashing, and
+# explicitly documents that the specific subfolder is NOT preserved.
+#
+# UPDATED (Library tab overhaul): a fresh `MainActivity`/ViewModel instance
+# now resets even further than before — `BrowseMode` itself is in-memory
+# ViewModel state defaulting to the primary Library (indexed) view, not
+# folder-browsing-at-its-root, so neither "Browse folders" mode nor the
+# "test-media" subfolder survives a relaunch, not just the subfolder depth.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- assertVisible: "video"
+
+# Background from inside a Library subfolder (not the root).
+- pressKey: Home
+- waitForAnimationToEnd
+- launchApp:
+    clearState: false
+
+# FINDING: lands back at the primary Library (indexed) view (fresh
+# MainActivity instance, see header) — NOT the "test-media" subfolder that
+# was open, and not even Folders mode at all — asserted here as the actual,
+# reproducible behavior rather than the originally-assumed one.
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- assertNotVisible: "test-media"
+- assertNotVisible: "video"

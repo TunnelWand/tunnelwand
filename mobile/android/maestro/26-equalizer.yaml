@@ -1,0 +1,48 @@
+# 26 — Equalizer: enable + apply a preset, and the choice persists (Tier 2.4).
+# EQ enabled+preset are saved in DataStore and applied to the player's audio
+# session; reopening the EQ after relaunch shows the saved preset.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Equalizer", timeout: 6000 }
+- tapOn: "Equalizer"
+- extendedWaitUntil: { visible: "Enable Equalizer", timeout: 8000 }
+# Enable, then choose a preset (preset chips are only enabled once EQ is on).
+- tapOn: "Enable Equalizer"
+- tapOn: "Rock"
+- waitForAnimationToEnd
+- assertVisible: "Rock"
+# Persistence: relaunch, reopen a video's EQ, and the saved preset is still applied.
+# A relaunch is a fresh MainActivity/ViewModel instance (see
+# `140-background-foreground-library.yaml`'s header finding), so `BrowseMode`
+# resets to the primary Library view — toggle back into "Browse folders".
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Equalizer", timeout: 6000 }
+- tapOn: "Equalizer"
+- extendedWaitUntil: { visible: "Enable Equalizer", timeout: 8000 }
+- assertVisible: "Rock"

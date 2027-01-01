@@ -1,0 +1,26 @@
+# 36 — Share a library file via the system share sheet (Tier 3.1).
+# The file ⋮ → Share opens the Android chooser with the file's shared-folder path;
+# cancelling (Back) returns to the library unchanged.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+# Per-row overflow ("Options") → Share.
+- tapOn: { text: "Options", index: 0 }
+- extendedWaitUntil: { visible: "Share", timeout: 6000 }
+- tapOn: "Share"
+- waitForAnimationToEnd
+# The system chooser is up; cancel it and confirm we're back in the library (no crash).
+- back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

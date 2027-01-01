@@ -1,0 +1,23 @@
+# 18 — Watch Together: joining with an invalid session code is handled.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+- assertVisible: "Join a Session"
+- tapOn: "Enter session code"
+- inputText: "000000"
+- hideKeyboard
+- tapOn: "Join"
+- waitForAnimationToEnd
+# Must not crash — we stay in the Watch area (lobby or an error), app alive.
+- assertVisible:
+    text: "Watch Together|Join a Session|Invalid|not found|error"

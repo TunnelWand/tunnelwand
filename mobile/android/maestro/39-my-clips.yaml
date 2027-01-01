@@ -1,0 +1,39 @@
+# 39 — My Clips list is reachable and functional.
+# Settings → TOOLS → My Clips. Lists clips made from videos (or an empty state).
+# If a clip exists, the Delete action removes it without crashing. Back → Settings.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible: { element: { text: "My Clips" }, direction: DOWN }
+- tapOn: "My Clips"
+- extendedWaitUntil: { visible: "My Clips", timeout: 8000 }
+# Either clips are listed (Delete present) or the empty state shows — both are valid.
+- assertVisible:
+    text: "Delete|No clips yet"
+# If a clip exists, exercise Delete (optimistic remove) — screen must survive.
+- runFlow:
+    when:
+      visible: "Delete"
+    commands:
+      - tapOn: "Delete"
+      - waitForAnimationToEnd
+      # Delete is confirmed, not optimistic: tapping the row action opens a
+      # "Delete clip?" dialog that covers the screen. This branch only runs
+      # when a clip actually exists, so the missing confirmation step sat
+      # unnoticed for as long as the library had no clips.
+      - assertVisible: "Delete clip?"
+      - tapOn:
+          text: "Delete"
+          below: "This clip will be permanently removed. This can't be undone."
+      - waitForAnimationToEnd
+      - assertVisible: "My Clips"
+# Back returns to Settings (no dead-end).
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "TOOLS"

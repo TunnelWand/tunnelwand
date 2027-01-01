@@ -1,0 +1,24 @@
+# 09 — Create a Watch Together session.
+# Precondition: app already paired.
+# NOTE: the session screen is tabbed ("Now Playing" / "Chat"). The invite
+# code renders as the bare code in a hero block, not "Code <code>", so
+# anchor on the tab label rather than the code text.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil:
+    visible: "Watch Together"
+    timeout: 10000
+- assertVisible: "Start a Session"
+- tapOn: "Start watching together"
+- extendedWaitUntil:
+    visible: "Now Playing"
+    timeout: 12000

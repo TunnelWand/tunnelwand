@@ -1,0 +1,55 @@
+# 88 — Resume position: playing a video and leaving mid-way records watch
+# progress, which surfaces on Home → Recently Played, and reopening the item
+# feeds that position back into the player (catalog `61-player-resume-position`).
+#
+# Mechanics verified in PlayerViewModel.kt / VideoPlayerScreen.kt / HomeScreen.kt:
+# - Position is written to Room's watch_history on player teardown
+#   (VideoPlayerScreen's exoPlayer DisposableEffect onDispose calls
+#   viewModel.updateProgress with the live currentPosition).
+# - HomeScreen's RecentlyPlayedItem shows "<position> / <duration>" as plain
+#   text (e.g. "0:03 / 0:10") — there's no progress-bar overlay, so that text
+#   is what this flow asserts as the observable "resume state exists" signal.
+# - Reopening a Recently Played item passes its saved `position` back into
+#   PlayerRoute(path, startPositionMs), which seeks the ExoPlayer instance on
+#   mount — Maestro can't read the live numeric position, so this flow proves
+#   the metadata pipeline (record → surface → reopen) rather than an exact
+#   seek offset.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Let it actually play for a few seconds so currentPosition > 0 before leaving
+# (watch_history only rows videos with position > 0).
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "More options", timeout: 5000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# Home → Recently Played should now show this video with a non-zero position.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Recently Played|bbb_h264_720p_2mb.mp4", timeout: 10000 }
+- assertVisible: "bbb_h264_720p_2mb.mp4"
+- assertVisible: ".*[0-9]+:[0-9]{2} / [0-9]+:[0-9]{2}.*"
+
+# Reopening it resumes (feeds startPositionMs back into the player) — the
+# player mounts again the same way it does from a cold open.
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }

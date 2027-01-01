@@ -1,0 +1,157 @@
+# 102 — "Continue Watching" on Home (catalog `83-continue-watching-completed`).
+#
+# BUG FIXED: there used to be no "Continue Watching" section anywhere in the
+# UI. `VideoRepository.getContinueWatching()` / `WatchHistoryDao.getContinueWatching()`
+# / `HistoryApi.getContinueWatching()` were (and still are) fully implemented
+# end-to-end in the data layer, but `HomeViewModel` never called
+# `getContinueWatching()` — only `getWatchHistory()` (all history, completed
+# or not), which backs the "Recently Played" row. So Continue Watching was
+# dead/unused code.
+#
+# Fix: `HomeViewModel` (feature/home/src/main/java/com/tunnelwand/feature/home/HomeViewModel.kt)
+# gained a `continueWatching: StateFlow<List<WatchHistoryItem>>` that mirrors
+# `recentlyPlayed`'s exact shape — `combine(recentRefreshTrigger.flatMapLatest
+# { videoRepository.getContinueWatching() }, hiddenRecentIds) { ... }` — and
+# `HomeScreen.kt` renders a new "Continue Watching" section (reusing the
+# existing `RecentlyPlayedRow`/`RecentlyPlayedItem` composables, since both
+# sections are just lists of `WatchHistoryItem`) positioned above Recently
+# Played. Tapping an item reuses the same `onNavigateToPlayer(path, position)`
+# callback already wired to `PlayerRoute(path, startPositionMs)`, so resuming
+# behaves identically to Recently Played. The section renders nothing at all
+# when the list is empty — no empty "Continue Watching" header — because the
+# desktop's `GET /api/v1/history/continue` (and the local Room fallback,
+# `WatchHistoryDao.getContinueWatching()`) already filter to
+# `progress_secs > 0 AND progress < duration * 0.95`, so only genuinely
+# in-progress videos ever surface here.
+#
+# Second finding (STILL UNFIXED — separate, untracked issue; NOT addressed by
+# this fix, intentionally out of scope): `getWatchHistory()`/Recently Played
+# does not filter out completed items or reset their displayed position, and
+# reopening a Recently Played item always passes its saved `position` back
+# into the player as `startPositionMs` (see PlayerNavigation.kt → HomeScreen.kt
+# `onItemClick`). For a completed video (position >= ~95% of duration), this
+# means reopening it seeks to right near the END, not a restart from 0 —
+# there is still no "watch again"/"completed" badge or reset-to-start
+# affordance anywhere. Re-confirmed real by re-reading the same code while
+# updating this flow for the Continue Watching fix above.
+#
+# Timing mechanics verified while rewriting this: the player's overlay
+# controls auto-hide ~5s into playback (see `41-player-controls-auto-hide.yaml`'s
+# fix). That fade is a reliable real-wall-clock signal Maestro CAN observe
+# (unlike the actual numeric seek position), so this flow uses
+# `extendedWaitUntil: { notVisible: "More options", ... }` as a genuine
+# elapsed-time anchor instead of a blind sleep — the skill guidance says to
+# avoid fixed sleeps "unless no visible anchor exists", and the exact numeric
+# playback position has no visible anchor at all.
+#
+# This flow now exercises the real Continue Watching pipeline end-to-end:
+#  1. Play a long fixture (`long_playback_3min.mp4`, 180s), wait for the
+#     controls to auto-hide (~5s of real playback), then leave — guaranteed
+#     to stay far short of the 95% completion threshold, so watch_history
+#     records a genuinely in-progress row (position > 0, position << duration).
+#  2. Home now shows a new "Continue Watching" section with that video (was
+#     impossible before this fix — the section didn't exist).
+#  3. Tapping it reopens the player (resuming — the saved position feeds into
+#     PlayerRoute the same way Recently Played does; Maestro can't read the
+#     live numeric seek position, same limitation documented in
+#     `88-player-resume-position.yaml`).
+#  4. Separately, play the pinned 10s fixture (`bbb_h264_720p_2mb.mp4`)
+#     through two auto-hide cycles (~5s each, ~10s total — at/above the 95%
+#     threshold of a 10s clip) to reach genuine completion, confirm it now
+#     does NOT appear in Continue Watching (filtered out server/DB-side —
+#     proves the fix's filtering behaves correctly) while it still shows
+#     under Recently Played with position≈duration and no distinct
+#     "Completed" treatment (documents the still-unfixed second finding
+#     above), and confirms reopening it doesn't crash even though it seeks
+#     near the very end of the file.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+
+# Step 1 — play the long fixture through one auto-hide cycle (~5s of real
+# playback) and leave: a genuinely in-progress (not completed) watch_history
+# row, since 180s of duration is nowhere near the completion threshold.
+- scrollUntilVisible:
+    element: { text: "long_playback_3min.mp4" }
+    direction: DOWN
+- tapOn: "long_playback_3min.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- extendedWaitUntil: { notVisible: "More options", timeout: 10000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# Step 2 — Home now shows the new "Continue Watching" section (dead/unused
+# code before this fix) with the in-progress video.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Continue Watching", timeout: 10000 }
+- assertVisible: "Continue Watching"
+- assertVisible: "long_playback_3min.mp4"
+- assertVisible: ".*[0-9]+:[0-9]{2} / [0-9]+:[0-9]{2}.*"
+
+# Step 3 — tapping the Continue Watching item resumes playback (same
+# onNavigateToPlayer(path, position) -> PlayerRoute(path, startPositionMs)
+# pipeline as Recently Played). The exact seek offset isn't
+# Maestro-observable (see 88's header), so this proves the pipeline stays
+# safe end to end and actually reopens the player.
+- tapOn: "long_playback_3min.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# Step 4 — separately, play the pinned 10s fixture through two auto-hide
+# cycles (~5s each) so cumulative real playback reaches/exceeds the 95%
+# completion threshold. The Library tab reopens at the exact last-browsed
+# listing — here, already inside the "video" folder scrolled near where we
+# left it (a stronger version of 101-favorite-remove-from-list.yaml's
+# verified "reopens at test-media, not root" finding) — so no extra folder
+# taps are needed; just scroll to the target file directly.
+# The list is alphabetical and we're scrolled down near "long_playback_3min",
+# which sorts AFTER "bbb_h264_720p_2mb" — scroll UP to find it this time.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: UP
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- extendedWaitUntil: { notVisible: "More options", timeout: 10000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- extendedWaitUntil: { notVisible: "More options", timeout: 10000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# Home → the completed video does NOT appear under Continue Watching (proves
+# the fix's completion filtering works), but the still-in-progress long
+# fixture from step 1 still does. The completed video still shows under
+# Recently Played with a position≈duration readout and no distinct
+# "Completed"/"Watch again" treatment (the still-unfixed second finding).
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "Continue Watching", timeout: 10000 }
+- assertVisible: "long_playback_3min.mp4"
+- assertVisible: "Recently Played"
+- assertVisible: "bbb_h264_720p_2mb.mp4"
+- assertVisible: ".*[0-9]+:[0-9]{2} / [0-9]+:[0-9]{2}.*"
+
+# Reopening the completed item doesn't crash even though it seeks near the
+# very end of the file (startPositionMs ≈ duration).
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }

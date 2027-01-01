@@ -1,0 +1,54 @@
+# 162 — Revoke device A; device B remains paired (catalog
+# `162-revoke-one-device`).
+#
+# **NOT independently live-verified in this batch, same reason as
+# `147-revoked-token-navigation.yaml`.** The realistic way to seed this
+# scenario is clicking "Revoke" for one specific device in the desktop's
+# device-management UI, which needs either an operator or desktop-side
+# WebdriverIO automation — out of scope for this Maestro/Android session.
+# Directly flipping `paired_devices.is_revoked` in the live desktop SQLite DB
+# to simulate it (which would have made this deterministic and scriptable)
+# was attempted for `147` and explicitly blocked by this environment's
+# permission system as an inappropriate mutation of shared, non-disposable
+# application state — correctly so. This flow is written for the
+# "device B keeps working" HALF only, which is safe to actually run any
+# time (it doesn't touch device A's pairing state at all).
+#
+# See `147-revoked-token-navigation.yaml`'s header for the traced-from-source
+# finding that matters most here: `remove_paired_device` (single-device
+# revoke) does NOT revoke that device's `refresh_tokens` rows, only
+# `paired_devices.is_revoked`. That finding is specific to the REVOKED
+# device's own session and has no bearing on device B, which this flow
+# covers — device B's tokens and pairing row are untouched by revoking a
+# different device_id, so device B should keep working normally regardless.
+#
+# Manual phase (NOT scripted — desktop UI only, run before this flow to
+# actually exercise the "one device down" half): Settings → Pairing/Devices
+# on the desktop → Revoke device A specifically, leaving device B paired.
+# Then run this flow against device B.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- assertVisible: "test-media"
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- assertVisible: "video"
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- extendedWaitUntil: { visible: "Recently Played", timeout: 10000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Desktop recovery approvals" }
+    direction: DOWN
+- tapOn: "Desktop recovery approvals"
+- extendedWaitUntil:
+    visible: "Approve desktop password recovery from this phone"
+    timeout: 8000
+- assertVisible: "Settings"

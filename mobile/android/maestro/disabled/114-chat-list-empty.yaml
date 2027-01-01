@@ -1,0 +1,34 @@
+# 114 — Chat list empty state (catalog `106-chat-list-empty`).
+#
+# **Assumption, not verified live**: `ChatViewModel.refreshDevices()` lists
+# every device the desktop has ever linked/paired with
+# (`ChatRepository.listDevices()`), and in this shared dev environment that
+# list is never empty — many devices from earlier batches/runs are
+# permanently listed (same caveat as `79-library-root-empty.yaml` and
+# `110-watch-lobby-empty.yaml`'s Linked Devices section). A genuinely empty
+# Messages list needs a freshly-provisioned desktop profile with zero linked
+# devices, which this shared instance isn't.
+#
+# **Verified finding from source** (not requiring live data): unlike
+# Downloads (`DownloadsScreen` → `TwEmptyState("No Downloads", ...)`),
+# Notifications (`NotificationsScreen` → `TwEmptyState("No Notifications",
+# ...)`), and Audit Log (→ `TwEmptyState("No Audit Events", ...)`),
+# `ChatListScreen.kt` has NO empty-state branch at all — it unconditionally
+# renders the `LazyColumn`, so a genuinely empty chat list would just be a
+# blank screen under the "Messages" title with no explanatory copy. This
+# flow documents the gap and asserts the reachable/populated-list part
+# (matches `28-chat-reachable.yaml`'s pattern).
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 8000 }
+- assertVisible: "Messages"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Recently Played"

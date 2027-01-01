@@ -1,0 +1,71 @@
+name: Android
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "mobile/android/tunnelwand-stream/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "mobile/android/tunnelwand-stream/**"
+      - ".github/workflows/android.yml"
+
+defaults:
+  run:
+    working-directory: mobile/android/tunnelwand-stream
+
+jobs:
+  unit-test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-scan-publish: false
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      # Instrumented tests (androidTest) require a running emulator and are
+      # deliberately NOT run here — kept as a manual/nightly concern per the
+      # audit recommendation. This job only runs local JVM unit tests + lint.
+      - name: Unit tests and lint
+        run: ./gradlew testDebugUnitTest lint --stacktrace
+
+  # Only the release build runs R8; debug builds, unit tests and Maestro never
+  # do. This catches a missing or broken app/proguard-rules.pro before it ships.
+  release-r8-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-scan-publish: false
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Minify the release build with R8
+        run: ./gradlew :app:minifyReleaseWithR8 --stacktrace
+
+      - name: Check R8 kept serializers and Retrofit services
+        run: python3 scripts/check_r8_release.py

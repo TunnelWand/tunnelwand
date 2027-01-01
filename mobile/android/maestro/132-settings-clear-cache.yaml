@@ -1,0 +1,39 @@
+# 132 — Clear Cache updates state/feedback (catalog `132-settings-clear-cache`).
+#
+# NOT a duplicate of `32-storage-clear.yaml`: that flow exercises the Storage
+# *subscreen*'s "Clear Cache (…)" button (`StorageViewModel.clearCache()`,
+# which sets `uiState.message = "Cache cleared"` shown via a Snackbar). This
+# flow exercises the *separate* inline "Clear Cache" row directly on the main
+# Settings list (STORAGE section), which calls `SettingsViewModel.clearCache()`
+# instead — a different ViewModel with no `message`/feedback field in
+# `SettingsUiState` at all.
+#
+# BUG FOUND (confirmed from source, `SettingsViewModel.kt` /
+# `SettingsScreen.kt`): tapping "Clear Cache" from the main Settings list
+# gives the user ZERO feedback that anything happened — no snackbar, no
+# toast, no dialog. The only observable change is the row's own subtitle
+# (`uiState.cacheSize`), which silently updates in place — and if the cache
+# was already near-empty, the subtitle text may not visibly change at all,
+# making the action look like a no-op. Contrast with the Storage screen's
+# equivalent button, which does show "Cache cleared".
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Clear Cache" }
+    direction: DOWN
+- assertVisible: "Clear Cache"
+- tapOn: "Clear Cache"
+- waitForAnimationToEnd
+# No crash, still on Settings — but note no snackbar/toast ever appears here
+# (see header). Confirm nothing else broke on the screen.
+- assertVisible: "Clear Cache"
+- assertVisible: "Settings"
+- assertNotVisible: "Cache cleared"

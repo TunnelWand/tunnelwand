@@ -1,0 +1,46 @@
+# 95 — Subtitles & Audio screen against a file that actually carries embedded
+# soft subtitles (catalog `68-player-subtitles-screen`).
+# Dedicated/fixture-specific version of the generic subscreen-opens check in
+# `21-player-menu-subscreens.yaml`.
+# Fixture: test-media/video/embedded_soft_subs.mkv.
+# NOTE: whether `viewModel.subtitles` actually lists a real parsed track from
+# this file (vs. falling back to the screen's synthetic defaults — "English
+# (SRT)"/"Spanish (SRT)"/"French (ASS)" — when `subtitles.isEmpty()`) depends
+# on whether the desktop actually probes/exposes embedded subtitle tracks;
+# this flow accepts either as a valid "screen works" pass and asserts on the
+# labels/off-switch that are present either way.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "embedded_soft_subs.mkv" }
+    direction: DOWN
+- tapOn: "embedded_soft_subs.mkv"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Subtitles", timeout: 6000 }
+- tapOn: "Subtitles"
+- extendedWaitUntil: { visible: "Subtitles & Audio", timeout: 8000 }
+- assertVisible: "Off"
+- assertVisible: "Audio Track"
+# Select "Off" — always present regardless of whether a real track was
+# parsed — must not crash.
+- tapOn: "Off"
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

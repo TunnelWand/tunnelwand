@@ -1,0 +1,143 @@
+# 166 — First-run onboarding, real pairing, all the way into the app (catalog
+# gap found in the final coverage audit — see `docs/testing/e2e-flow-catalog.md`
+# § "Coverage Audit — Gaps Found Outside the Original Backlog").
+#
+# GAP THIS CLOSES: every other onboarding flow either uses `clearState: true`
+# with no live server (so it never pairs), or stops at "Scan QR Code".
+# The one flow that *does* pair for real, `01-pair-browse-play-clip.yaml`, uses `clearState: false` plus a saved
+# "recent server" tile — that routes through `ConnectionGraph` (`ConnectHubScreen`
+# → `HomeRoute` directly on `ConnectionState.Connected`, see
+# `ConnectionNavigation.kt`), which NEVER touches `WelcomeScreen`,
+# `PrivacyTermsScreen`, `PermissionsScreen`, or the onboarding graph's own
+# `QRScannerRoute`/`ManualIPRoute` (`OnboardingNavigation.kt` — a *different*
+# manual-entry screen from the Connect Hub's "Manual Connect" section that
+# `49`–`54` cover). So the single most common day-1 real-user journey —
+# install the app, follow the wizard, pair for the first time, land in the
+# app — has no other coverage.
+#
+# UPDATED (onboarding restructure): the onboarding flow is now 5 screens —
+# Welcome → PrivacyTerms → Permissions → QRScanner → (optional) ManualIP.
+# The 3-slide feature pager (formerly between PrivacyTerms and Permissions)
+# and the standalone "Install Desktop App" screen (formerly between
+# Permissions and QRScanner) were both removed — desktop-install guidance is
+# now an expandable "Don't have the desktop app?" section directly on
+# QRScannerScreen (see `qr-scanner-entry-smoke.yaml`). A successful pairing no
+# longer lands on a terminal "You're All Set! / Start Exploring" screen —
+# `OnboardingNavigation.kt`'s `QRScannerRoute`/`ManualIPRoute` composables now
+# call `completeOnboarding()` and navigate straight to `HomeRoute` (popping
+# the whole `OnboardingGraph`) the instant `connectedServer` becomes non-null.
+# This flow's final assertion was updated from "You're All Set!" / "Start
+# Exploring" to landing on the Home tab itself — which doubles as regression
+# coverage for the landing-screen fix (the bottom nav's first tab, Home, and
+# the real onboarding/startup landing destination now agree; both used to
+# point at the Library/File Browser tab instead).
+#
+# Selector note: `ManualIPScreen` (onboarding) does NOT pass a `label` to its
+# `TwTextField`s (unlike the Connect Hub's manual-connect section, which
+# passes `label = "Server URL"` / `"Pairing Code"` — that's why `49`–`54` can
+# `tapOn: "Server URL"`). Here only a placeholder is set, so the field must
+# be focused via its placeholder text ("192.168.1.100:3030" /
+# "e.g. Ab3xK9pQ" / "64-character SHA-256 from the desktop"), not a label.
+#
+# Verified gotcha: a `waitForAnimationToEnd` is required between filling the
+# Server Address field and tapping the Pairing Code field's placeholder.
+# Without it (tapping the second placeholder immediately after `inputText`
+# on the first field, with or without an intervening `hideKeyboard`), the
+# `tapOn: "e.g. Ab3xK9pQ"` silently lands nowhere — the field stays empty and
+# "Connect" then fails local validation with "Invalid pairing code format" —
+# reproduced live and repeatedly on an API 36 emulator. Root cause looks like
+# a stale-bounds race: the Pairing Code field's `errorText`-driven
+# recomposition (from `connectionError`) plus the still-settling layout after
+# the first field's text change means Maestro's view-tree snapshot doesn't
+# match the field's real position yet. Only hide the keyboard once, right
+# before tapping "Connect".
+#
+# Requires a live debug desktop server with the dev-only pair-code endpoint
+# (GET /api/v1/auth/pair-code — same one scripts/maestro-pair.sh uses).
+# `scripts/maestro-pair.sh <serial>` fetches the details and runs this flow. By
+# hand (codes are single-use and expire after 5 minutes):
+#   INFO=$(curl -fsSk https://127.0.0.1:5697/api/v1/auth/pair-code)
+#   maestro --device <serial> test --env SERVER=10.0.2.2:5697 \
+#     --env PAIRING_CODE=$(jq -r .pairing_code <<<"$INFO") \
+#     --env CERT_SHA256=$(jq -r .cert_sha256 <<<"$INFO") \
+#     mobile/android/maestro/166-onboarding-first-run-pair.yaml
+#
+# `PAIRING_CODE`, `CERT_SHA256` and `SERVER` are required `--env` values with no
+# in-file default (`10.0.2.2:5697` above is just the emulator's alias for
+# host loopback — pass the desktop's LAN IP:port instead for a physical
+# device). They are deliberately NOT declared in an `env:` block here. Verified
+# gotcha (see SKILL.md): a flow's own `env:` block default always wins over
+# `--env` on the command line — Maestro emits a `defineVariablesCommand` for
+# `--env` first, then another for the flow's `env:` defaults, which
+# overwrites it. Declaring `env: { PAIRING_CODE: "" }` here made `${PAIRING_CODE}`
+# always resolve to the empty string regardless of `--env PAIRING_CODE=...`,
+# silently typing nothing into the field — reproduced live and traced to
+# this exact cause before removing the `env:` block fixed it.
+#
+# Destructive: `clearState: true` wipes any saved servers / paired state on
+# the target device — don't run this against a device another flow depends
+# on being already paired without re-pairing it afterwards.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+      microphone: allow
+      notifications: allow
+- waitForAnimationToEnd
+- assertVisible: "Get Started"
+- tapOn: "Get Started"
+- waitForAnimationToEnd
+
+# Privacy & Terms — tick both boxes, continue.
+- assertVisible: "Privacy & Terms"
+- tapOn:
+    id: "privacy_terms_checkbox"
+- tapOn:
+    id: "privacy_policy_checkbox"
+- tapOn: "Continue"
+- waitForAnimationToEnd
+
+# Privacy & Terms -> Permissions directly (the feature-slides pager formerly
+# here was removed). Permissions is Storage-only now (Camera moved to
+# QRScannerScreen's own contextual request, Notifications to the first
+# download, Microphone removed) — its title is "Storage Access" and its
+# button "Continue", not "App Permissions" / "Grant Permissions".
+- assertVisible: "Storage Access"
+
+- tapOn: "Continue"
+- waitForAnimationToEnd
+
+# Permissions -> QRScanner directly (the standalone Install Desktop screen
+# formerly here was removed; its guidance now lives inline on this screen).
+- assertVisible: "Scan QR Code"
+
+# Onboarding's own manual-entry path (NOT the Connect Hub's "Manual Connect").
+- tapOn: "Enter IP Address Manually"
+- waitForAnimationToEnd
+- assertVisible: "Connect Manually"
+
+- tapOn: "192.168.1.100:3030"
+- inputText: ${SERVER}
+- waitForAnimationToEnd
+- tapOn: "e.g. Ab3xK9pQ"
+- inputText: ${PAIRING_CODE}
+- waitForAnimationToEnd
+- tapOn: "64-character SHA-256 from the desktop"
+- inputText: ${CERT_SHA256}
+- hideKeyboard
+- tapOn: "Connect"
+
+# ManualIPScreen navigates straight into the app on HomeRoute only once
+# OnboardingViewModel.uiState.connectedServer becomes non-null — no more
+# terminal "All Set" screen in between.
+- extendedWaitUntil:
+    visible: "Recently Played"
+    timeout: 20000
+# Regression coverage for the landing-screen fix: the bottom nav's first tab
+# (Home) and the real post-pairing landing destination now agree — this used
+# to land on the Library/File Browser tab instead.
+- assertVisible:
+    id: "nav_home"
+    selected: true

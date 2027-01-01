@@ -1,0 +1,11 @@
+# Opens the Videos list from the Home tile. Run this right after `launchApp`.
+appId: com.tunnelwand
+---
+- extendedWaitUntil:
+    visible:
+      id: "nav_home"
+    timeout: 20000
+- tapOn:
+    id: "nav_home"
+- tapOn:
+    id: "home_tile_videos"

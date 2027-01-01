@@ -1,0 +1,59 @@
+# 105 — Set and clear the clip range (catalog `87-clip-maker-crop-clear`;
+# "Crop" here is the player's own label for the time-range trim — this app
+# has no spatial/frame crop UI, same naming note as `22-clip-cut-save.yaml`).
+#
+# `ClipMakerPanel` has no dedicated "Clear range" control distinct from
+# Cancel — Cancel (✕) calls `viewModel.exitClipMode()`, which resets the
+# whole `ClipMakerState` to defaults and closes the panel; there's no way to
+# clear just the marks while staying in the panel. This flow verifies that
+# real behavior: set a custom range, confirm the readout reflects it, then
+# Cancel + reopen and confirm the previous custom range was NOT retained —
+# reopening recomputes fresh default marks from the current playback
+# position rather than remembering the last range.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "long_playback_3min.mp4" }
+    direction: DOWN
+- tapOn: "long_playback_3min.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertVisible: "Start .*"
+
+# Marking start/end at the current (later) playback position is settable —
+# the panel stays up with a still-enabled Save (proves the range mutated
+# without erroring, whatever the exact new timestamps are).
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- tapOn: "Mark start"
+- waitForAnimationToEnd
+- tapOn: "Mark end"
+- waitForAnimationToEnd
+- assertVisible: "Clip Maker"
+- assertVisible: "Save clip"
+
+# Cancel clears/exits the panel entirely.
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- assertNotVisible: "Clip Maker"
+
+# Reopening starts a fresh range (not the custom one from before) — the new
+# session's Save button is present and unlabeled by any stale "Saved" state.
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertVisible: "Save clip"
+- assertNotVisible: "Saved.*"
+- tapOn: "Cancel"
+- waitForAnimationToEnd

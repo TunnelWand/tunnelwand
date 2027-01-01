@@ -1,0 +1,43 @@
+# 42 — Download the current video from inside the player overflow menu.
+# Regression: the player had no way to save the video offline; the only entry
+# point was the library row menu. The player ⋮ menu now has a Download action
+# that enqueues the same offline download and reflects its state.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Open the overflow menu and start the download.
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Download", timeout: 6000 }
+- tapOn: "Download"
+- waitForAnimationToEnd
+# A toast confirms it started (best-effort: toasts are short-lived).
+- assertVisible:
+    text: "Downloading .*"
+    optional: true
+# The controls may have auto-hidden, so the Saved list below is the check.
+- pressKey: Back
+# Cross-check it lands in the Downloads list.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil:
+    visible: "Downloading|Completed|Pending|Failed"
+    timeout: 15000
+# Clean up whatever state it reached.
+- tapOn: { text: "Delete", optional: true }
+- tapOn: { text: "Cancel", optional: true }
+- assertVisible: "Saved"

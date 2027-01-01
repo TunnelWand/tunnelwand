@@ -1,0 +1,47 @@
+# 106 — "Missing video reference" clip-save error (catalog
+# `88-clip-maker-missing-video-ref`).
+#
+# **Best-effort / documents an unreachable path, not a passing assertion of
+# the error itself.** `PlayerViewModel.saveClip()` has a real guard —
+# `if (videoPath.isBlank()) { ... errorMessage = "Missing video reference" }`
+# — but `videoPath` comes from `PlayerRoute.videoPath` (a required, non-null
+# `String` in the type-safe `@Serializable` route defined in
+# `core/model/.../navigation/Routes.kt`), and every call site that navigates
+# to `PlayerRoute` (file browser tap, search result, Recently Played,
+# Favorites, downloads) always supplies a real, non-blank path. There is also
+# no deep-link/intent-filter into the app beyond the plain
+# MAIN/LAUNCHER activity (confirmed via `AndroidManifest.xml` — only one
+# `<intent-filter>`, no `<data android:scheme=...>`), so there is no
+# Maestro- or adb-reachable way to launch `VideoPlayerScreen` with a blank
+# `videoPath` short of an instrumented test that drives `NavController`
+# directly. This guard is real defensive code but is dead/unreachable
+# through the shipping app's UI surfaces today.
+#
+# What this flow actually verifies: every real navigation path into the
+# player supplies a working reference (Save behaves normally, no "Missing
+# video reference" error ever appears), which is the practical guarantee
+# that matters even though the guard itself can't be exercised.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertNotVisible: "Missing video reference"
+- tapOn: "Mark end"
+- tapOn: "Save clip"
+- extendedWaitUntil: { visible: "Saved.*|Saving…", timeout: 15000 }
+- assertNotVisible: "Missing video reference"
+- assertVisible: "Saved.*"

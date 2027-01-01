@@ -1,0 +1,43 @@
+# 92 — Video-only file (no audio track) plays without crashing
+# (catalog `65-player-video-only`).
+# Fixture: test-media/video/video_only_no_audio.mp4.
+# Also opens the Subtitles & Audio screen for this file — the Audio Track
+# section falls back to synthetic default tracks when the video has none
+# (SubtitlesAudioScreen.kt: `audioTracks.ifEmpty { listOf(...) }`), so this
+# also confirms that fallback doesn't crash against a real audio-less file.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "video_only_no_audio.mp4" }
+    direction: DOWN
+- tapOn: "video_only_no_audio.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn:
+    text: "Pause"
+    optional: true
+- tapOn:
+    text: "Play"
+    optional: true
+- assertVisible: "More options"
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Subtitles", timeout: 6000 }
+- tapOn: "Subtitles"
+- extendedWaitUntil: { visible: "Audio Track", timeout: 8000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

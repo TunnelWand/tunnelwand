@@ -1,0 +1,52 @@
+# 53 — Connect Hub "Connect manually": the desktop rejects a well-formed but
+# wrong pairing code (catalog backlog id `29-manual-pair-bad-code`). The correct
+# fingerprint is required, otherwise TLS fails before the code is checked.
+#
+# PRECONDITION: onboarding was completed once and no server is active, so the
+# app opens on the Connect Hub. An unreachable desktop no longer deactivates
+# the server, so from a paired device: with the desktop unreachable, open the
+# app (Home shows the server as Offline), tap "Pair again", then on the Connect
+# Hub tap the saved server and choose "Disconnect". Then run this flow.
+#
+# Needs a debug desktop (dev-only pair-code endpoint). The desktop allows 10
+# pairing attempts per minute per IP.
+#   INFO=$(curl -fsSk https://127.0.0.1:5697/api/v1/auth/pair-code)
+#   CERT=$(jq -r .cert_sha256 <<<"$INFO")
+#   maestro test --env RECENT_SERVER=10.0.2.2:5697 --env CERT_SHA256=$CERT \
+#     mobile/android/maestro/53-manual-pair-bad-code.yaml
+#
+# The --env values are deliberately not declared in an `env:` block: a flow's
+# own `env:` default overrides --env (see docs/skills/maestro-e2e/SKILL.md).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR code"
+- tapOn: "Connect manually"
+- waitForAnimationToEnd
+- tapOn: "Server URL"
+- inputText: ${RECENT_SERVER}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Pairing code"
+    direction: DOWN
+- tapOn: "Pairing code"
+- inputText: "ZZZZ-9999"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Certificate fingerprint"
+    direction: DOWN
+- tapOn: "Certificate fingerprint"
+- inputText: ${CERT_SHA256}
+- hideKeyboard
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Connection failed"
+    timeout: 15000
+- assertVisible:
+    text: "Invalid or expired pairing code"
+- assertVisible: "Try again"
+- assertNotVisible: "Recently played"

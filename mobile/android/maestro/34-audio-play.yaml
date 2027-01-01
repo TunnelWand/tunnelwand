@@ -1,0 +1,35 @@
+# 34 — Play an audio file from the library (Tier 2.2).
+# Tapping an audio file opens the Now Playing screen with real ExoPlayer
+# playback; Next is a safe no-op (no track queue yet).
+# Precondition: app already paired; library has an audio file (test-media/audio).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+# Audio fixtures may live in an "audio" subfolder.
+- tapOn: { text: "audio", optional: true }
+# The first match is the "Audio" filter chip (the default filter hides audio);
+# the second is the folder.
+- waitForAnimationToEnd
+- tapOn: { text: "audio", index: 1 }
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      text: ".*\\.(mp3|flac|m4a|aac|ogg|opus|wav)$"
+    direction: DOWN
+- tapOn:
+    text: ".*\\.(mp3|flac|m4a|aac|ogg|opus|wav)$"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 10000 }
+# Transport controls are present and toggle without crashing.
+- tapOn:
+    text: "Pause|Play"
+- waitForAnimationToEnd
+# No queue yet → Next is a safe no-op, stays on Now Playing.
+- tapOn: { text: "Next", optional: true }
+- assertVisible: "Now Playing"

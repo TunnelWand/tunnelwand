@@ -1,0 +1,39 @@
+# 47 — QR scanner: malformed QR payload error (catalog backlog id
+# `23-qr-invalid-payload`).
+#
+# LIMITATION: Maestro cannot point the camera at anything, so this flow covers
+# only the scriptable part (permission grant + viewfinder). Finish by hand: show
+# a QR code with junk text to the camera, e.g. on an emulator started with
+# `-camera-back virtualscene`:
+#   adb emu virtualscene-image wall /abs/path/junk-qr.png
+#   adb emu automation play <sdk>/emulator/resources/macros/Walk_to_image_room
+#
+# Expected here (Connect Hub scanner): the Connection Error screen with "Invalid
+# QR code format". The onboarding scanner instead shows "That QR code isn't a
+# TunnelWand pairing code..." under the viewfinder, with "Scan again".
+#
+# UPDATED (onboarding restructure): the "Sign in" -> "Skip" -> "Continue
+# Without Account" shortcut into a fresh Connect Hub no longer exists — this
+# now needs the same "already paired once, currently on the Connect Hub"
+# precondition as 55-saved-server-connect.yaml. The rest of this flow is
+# unaffected (it never touches the manual-connect form).
+#
+# UPDATED (permissions restructure): the "Searching for desktop..." indicator
+# formerly asserted here was removed from QRScannerScreen — it was simulated
+# status with no real discovery behind it (same kind of fake UI already
+# removed from Connect Hub's "nearby servers" list).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Scan QR Code"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+# MANUAL STEP (not automatable by Maestro): show a QR code with a malformed
+# payload to the camera and confirm "Invalid QR code format" appears with no crash.

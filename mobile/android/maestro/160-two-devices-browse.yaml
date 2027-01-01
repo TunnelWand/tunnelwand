@@ -1,0 +1,42 @@
+# 160 — Two Android devices pair and browse simultaneously (catalog
+# `160-two-devices-browse`).
+#
+# Symmetric — no per-device role needed; run the SAME file against both
+# devices at (roughly) the same time to exercise concurrent reads against
+# the shared desktop server:
+#
+#   maestro --device <deviceA-serial> test mobile/android/maestro/160-two-devices-browse.yaml &
+#   maestro --device <deviceB-serial> test mobile/android/maestro/160-two-devices-browse.yaml &
+#   wait
+#
+# There is no device-to-device coordination here (each device just browses
+# its own copy of the shared library independently) — the point is that
+# neither device's browse session interferes with, blocks, or corrupts the
+# other's, and both reach the same real library contents from the one
+# desktop server.
+# Precondition: both devices already paired to the same desktop server.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- assertVisible: "test-media"
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- assertVisible: "video"
+- assertVisible: "audio"
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+# Note: tapping the already-selected "Library" nav tab is a no-op
+# (`TunnelWandNavHost.kt`'s `onClick = { if (!selected) navigate... }`) — use
+# system Back twice (video -> test-media -> root) instead, same technique
+# `02-library-folder-back.yaml` verifies.
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+- assertVisible: "test-media"

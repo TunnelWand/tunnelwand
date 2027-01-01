@@ -1,0 +1,13 @@
+# 11 — Home search and tiles render.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: { id: "nav_home" }, timeout: 20000 }
+- assertVisible: "Search every file"
+- assertVisible: { id: "home_tile_videos" }
+- assertVisible: { id: "home_tile_music" }
+- assertVisible: { id: "home_tile_favorites" }
+- assertVisible: { id: "home_tile_folders" }
+- assertVisible: "Recently Played"

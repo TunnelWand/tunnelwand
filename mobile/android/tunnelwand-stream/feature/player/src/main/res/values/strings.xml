@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ── Shared actions / labels ─────────────────────────────────────── -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_lock">Lock</string>
+    <string name="action_unlock">Unlock</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_clip_crop">Clip / crop</string>
+    <string name="action_volume">Volume</string>
+    <string name="action_mute">Mute</string>
+    <string name="label_volume_with_percent">Volume  %1$d%%</string>
+    <string name="label_percent">%1$d%%</string>
+    <string name="watch_together">Watch Together</string>
+    <string name="watch_together_with_status">Watch Together · %1$s</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="action_audio_track">Audio track</string>
+    <string name="aspect_ratio">Aspect ratio</string>
+    <string name="action_playback_settings">Playback settings</string>
+    <string name="chapters">Chapters</string>
+    <string name="action_playlist_queue">Playlist queue</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="equalizer">Equalizer</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="action_picture_in_picture">Picture-in-Picture</string>
+    <string name="action_add_to_favorites">Add to favorites</string>
+    <string name="action_remove_from_favorites">Remove from favorites</string>
+    <string name="video_info">Video info</string>
+    <string name="share">Share</string>
+    <string name="download_status_downloaded">Downloaded</string>
+    <string name="download_status_downloading">Downloading…</string>
+    <string name="action_download">Download</string>
+
+    <!-- ── PlayerControls ──────────────────────────────────────────────── -->
+    <string name="action_rewind_10s">Rewind 10s</string>
+    <string name="action_forward_10s">Forward 10s</string>
+
+    <!-- ── PlayerErrorOverlay / PlayerBindTimeoutOverlay ───────────────── -->
+    <string name="error_playback_failed_title">Playback failed</string>
+    <string name="error_couldnt_start_playback">Couldn\'t start playback</string>
+    <string name="error_taking_longer_than_expected">This is taking longer than expected. Check your connection and try again, or go back and pick another video.</string>
+    <string name="action_go_back">Go back</string>
+
+    <!-- ── ClipMakerPanel ───────────────────────────────────────────────── -->
+    <string name="clip_maker_title">Clip maker</string>
+    <string name="clip_time_range">Start %1$s  →  End %2$s</string>
+    <string name="clip_time_range_with_duration">Start %1$s  →  End %2$s    (%3$s)</string>
+    <string name="action_mark_start">Mark start</string>
+    <string name="action_mark_end">Mark end</string>
+    <string name="clip_saved">Saved — clip #%1$d</string>
+    <string name="clip_saving">Saving…</string>
+    <string name="action_save_clip">Save clip</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- ── VideoPlayerScreen ────────────────────────────────────────────── -->
+    <string name="error_connection_lost">Connection lost. Check your network and try again.</string>
+    <string name="error_corrupt_unsupported">This video appears to be corrupt or unsupported.</string>
+    <string name="error_playback_failed_generic">Playback failed unexpectedly. Check your connection and try again, or go back and pick another video.</string>
+    <string name="toast_watch_together_started">Watch Together started — invite code: %1$s</string>
+    <string name="label_skip_intro">Skip intro</string>
+    <string name="toast_screenshot_not_available">Screenshot not available</string>
+    <string name="toast_player_not_ready">Player not ready</string>
+    <string name="toast_screenshot_failed">Screenshot failed</string>
+    <string name="toast_couldnt_save_screenshot">Couldn\'t save screenshot</string>
+    <string name="toast_screenshot_saved">Screenshot saved to Pictures/TunnelWand</string>
+    <string name="toast_save_failed">Save failed: %1$s</string>
+
+    <!-- ── BookmarksScreen ──────────────────────────────────────────────── -->
+    <string name="action_add_bookmark">Add bookmark</string>
+    <string name="filter_all">All</string>
+    <string name="filter_current_video">Current video</string>
+    <string name="empty_bookmarks_title">No bookmarks</string>
+    <string name="empty_bookmarks_subtitle">Tap + to bookmark the current moment.</string>
+    <string name="dialog_delete_bookmark_title">Delete bookmark?</string>
+    <string name="dialog_delete_bookmark_text">This bookmark will be removed. This can\'t be undone.</string>
+    <string name="content_desc_delete_bookmark">Delete bookmark</string>
+
+    <!-- ── PlaylistQueueScreen ──────────────────────────────────────────── -->
+    <string name="playlist">Playlist</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_repeat">Repeat</string>
+    <string name="action_clear">Clear</string>
+    <string name="empty_playlist_title">Empty playlist</string>
+    <string name="empty_playlist_subtitle">Add videos to your playlist queue.</string>
+    <string name="dialog_remove_from_playlist_title">Remove from playlist?</string>
+    <string name="dialog_remove_from_playlist_text">This video will be removed from the queue. This can\'t be undone.</string>
+    <string name="label_now_playing">Now playing</string>
+    <string name="content_desc_reorder">Reorder</string>
+
+    <!-- ── ChaptersScreen ───────────────────────────────────────────────── -->
+    <string name="empty_chapters_title">No chapters</string>
+    <string name="empty_chapters_subtitle">This video does not contain chapter markers.</string>
+
+    <!-- ── ChapterItem ──────────────────────────────────────────────────── -->
+    <string name="chapter_number_label">#%1$d</string>
+
+    <!-- ── VideoInfoScreen ──────────────────────────────────────────────── -->
+    <string name="label_duration">Duration</string>
+    <string name="label_size">Size</string>
+    <string name="label_resolution">Resolution</string>
+    <string name="label_codec">Codec</string>
+    <string name="label_bitrate">Bitrate</string>
+    <string name="label_frame_rate">Frame rate</string>
+    <string name="value_unknown">Unknown</string>
+    <string name="value_not_available">N/A</string>
+
+    <!-- ── SubtitlesAudioScreen ─────────────────────────────────────────── -->
+    <string name="subtitles_audio_title">Subtitles &amp; audio</string>
+    <string name="subtitle_off">Off</string>
+    <string name="subtitle_default_english_srt">English (SRT)</string>
+    <string name="subtitle_default_spanish_srt">Spanish (SRT)</string>
+    <string name="subtitle_default_french_ass">French (ASS)</string>
+    <string name="subtitle_appearance_header">Subtitle appearance</string>
+    <string name="label_font_size">Font size</string>
+    <string name="label_background_opacity">Background opacity</string>
+    <string name="audio_track_default_label">Default</string>
+    <string name="audio_track_default_channel">Stereo</string>
+    <string name="audio_track_english_label">English 5.1</string>
+    <string name="audio_track_english_channel">5.1</string>
+    <string name="audio_track_japanese_label">Japanese 2.0</string>
+    <string name="audio_track_japanese_channel">2.0</string>
+
+    <!-- ── EqualizerScreen ──────────────────────────────────────────────── -->
+    <string name="action_enable_equalizer">Enable equalizer</string>
+    <string name="label_preset">Preset</string>
+    <string name="label_frequency_bands">Frequency bands</string>
+    <string name="label_bass_boost">Bass boost</string>
+    <string name="label_virtualizer">Virtualizer</string>
+
+    <!-- ── SleepTimerScreen ─────────────────────────────────────────────── -->
+    <string name="preset_15_min">15 min</string>
+    <string name="preset_30_min">30 min</string>
+    <string name="preset_45_min">45 min</string>
+    <string name="preset_1_hr">1 hr</string>
+    <string name="preset_2_hr">2 hr</string>
+    <string name="label_remaining">remaining</string>
+    <string name="label_select_duration">Select duration</string>
+    <string name="end_of_episode_title">End of current episode</string>
+    <string name="end_of_episode_subtitle">Stop playback when the current video ends</string>
+    <string name="action_start">Start</string>
+
+    <!-- ── PlaybackSettingsScreen ───────────────────────────────────────── -->
+    <string name="playback_title">Playback</string>
+    <string name="label_speed">Speed</string>
+    <string name="toggle_autoplay_next_title">Auto-play next</string>
+    <string name="toggle_autoplay_next_subtitle">Automatically play the next video in queue</string>
+    <string name="toggle_remember_position_title">Remember position</string>
+    <string name="toggle_remember_position_subtitle">Resume playback from last position</string>
+    <string name="toggle_hardware_decoding_title">Hardware decoding</string>
+    <string name="toggle_hardware_decoding_subtitle">Use hardware acceleration for video decoding</string>
+    <string name="label_quality">Quality</string>
+    <string name="value_auto">Auto</string>
+
+    <!-- ── ShareScreen ──────────────────────────────────────────────────── -->
+    <string name="share_chooser_title">Share \"%1$s\"</string>
+</resources>

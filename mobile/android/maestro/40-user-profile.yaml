@@ -1,0 +1,14 @@
+# 40 — Accounts are disabled (ACCOUNTS_ENABLED = false): Settings → Account must
+# show Device name and no Profile row, so there is no way into sign-in.
+# Restore the Profile / Sign In steps from git history when accounts return.
+# Precondition: app paired.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- assertVisible: "Device name"
+- assertNotVisible: "Profile"

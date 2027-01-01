@@ -1,0 +1,53 @@
+# 120 — Audit log entry point + row rendering (catalog `113-auditlog-list` and
+# `114-auditlog-clear` — both documented by this single flow; see below).
+#
+# **Bug fixed (tracked bug #23): `AuditLogRoute` used to be entirely unreachable
+# from the running app.** `AuditLogScreen.kt`/`AuditLogViewModel.kt` were always
+# fully implemented (list rendering, severity dots, a working "Clear audit log?"
+# confirm dialog) and `auditLogGraph(navController)` was
+# already registered in `TunnelWandNavHost.kt` — but a repo-wide search
+# (`grep -rn "AuditLogRoute" --include="*.kt" .`) used to find ZERO call sites
+# that ever `navController.navigate(AuditLogRoute)`: not in Settings, not in
+# Home, not anywhere.
+#
+# Fixed by adding an "Audit Log" row to `SettingsScreen.kt`'s SECURITY section
+# (next to "Desktop recovery approvals"), a new `onNavigateToAuditLog: () -> Unit`
+# parameter on `SettingsScreen`, and wiring it in `SettingsNavigation.kt`:
+# `onNavigateToAuditLog = { navController.navigate(AuditLogRoute) }` — the same
+# pattern as every other `onNavigateTo*` row in that screen.
+#
+# Note: `AuditLogScreen.kt`'s `TwTopAppBar` is called without `showBackButton`/
+# `onBack`, so there is no visible "Back" to tap; this flow uses the system
+# `back` gesture. Phones can no longer clear the log (catalog
+# `114-auditlog-clear` was removed with the feature).
+#
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "Audit Log" }
+    direction: DOWN
+- tapOn: "Audit Log"
+- extendedWaitUntil: { visible: "Audit Log", timeout: 15000 }
+# Server-backed: either real events render (LazyColumn rows) or the
+# `TwEmptyState` "No Audit Events" copy does — either is a pass, both prove
+# the route is reachable and rendering instead of dead code.
+- runFlow:
+    when:
+      visible: "No Audit Events"
+    commands:
+      - assertVisible: "Security and activity events will appear here."
+- back
+# The Settings LazyColumn's scroll position (near "Audit Log"/SECURITY) is
+# preserved across the round trip, not reset to top — same behavior
+# SettingsSubroutesTest.kt documents for Storage Management — so "Audit Log"
+# itself, not "APPEARANCE" (top of list), is the reliable landmark here.
+- extendedWaitUntil: { visible: "SECURITY", timeout: 10000 }
+- assertVisible: "Audit Log"

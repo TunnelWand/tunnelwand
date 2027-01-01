@@ -1,0 +1,32 @@
+# 61 — Cancelling the Delete Server dialog keeps the saved server (catalog
+# backlog id `37-server-delete-cancel`; filename renumbered to `61` — `37` is
+# already taken by 37-notifications-back.yaml in this repo's actual sequential
+# numbering, see docs/testing/e2e-flow-catalog.md).
+#
+# PRECONDITION: same as 55-saved-server-connect.yaml.
+#
+# Usage:
+#   maestro test --env RECENT_SERVER=192.168.0.192:5697 \
+#     mobile/android/maestro/61-server-delete-cancel.yaml
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: "192.168.0.192:5697"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Recent Servers"
+- tapOn: ${RECENT_SERVER}
+- extendedWaitUntil:
+    visible: "Delete Server"
+    timeout: 5000
+- tapOn: "Delete Server"
+- extendedWaitUntil:
+    visible: "Delete Server?"
+    timeout: 5000
+- assertVisible: "Cancel"
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- assertNotVisible: "Delete Server?"
+- assertVisible: "Recent Servers"
+- assertVisible: ${RECENT_SERVER}

@@ -1,0 +1,34 @@
+# 93 — Portrait-shot video opens and its layout controls (aspect ratio
+# cycling) don't crash (catalog `66-player-portrait-video`).
+# Fixture: test-media/video/portrait_1080x1920.mp4 (1080×1920 — taller than
+# wide, unlike every other fixture in the corpus).
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "portrait_1080x1920.mp4" }
+    direction: DOWN
+- tapOn: "portrait_1080x1920.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Cycle aspect ratio (Fit → Fill → 16:9 → 4:3 → Fit) via the overflow menu —
+# exercises the PlayerView resizeMode switch against a non-16:9 source.
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Aspect ratio", timeout: 6000 }
+- tapOn: "Aspect ratio"
+- waitForAnimationToEnd
+- assertVisible: "More options"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

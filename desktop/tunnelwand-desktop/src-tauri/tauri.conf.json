@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TunnelWand",
+  "version": "0.2.0",
+  "identifier": "com.tunnelwand.desktop",
+  "build": {
+    "beforeDevCommand": "bash ./dev-with-backend.sh",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "TunnelWand",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 400,
+        "decorations": true,
+        "resizable": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://localhost:8188 http://127.0.0.1:8188 https://api.tunnelwand.com; img-src 'self' asset: data:; media-src 'self' asset: https://localhost:*; style-src 'self' 'unsafe-inline'",
+      "assetProtocol": {
+        "scope": {
+          "allow": ["**"]
+        }
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": []
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
+    },
+    "category": "Video",
+    "shortDescription": "Stream your desktop's media library to Android",
+    "longDescription": "TunnelWand streams video, audio, and files from your desktop's media library to paired Android devices over your local network, with watch-together sync and file sharing."
+  }
+}

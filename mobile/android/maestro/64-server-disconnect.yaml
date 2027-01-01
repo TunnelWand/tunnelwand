@@ -1,0 +1,11 @@
+# 64 - Disconnect the connected desktop from More > Servers.
+# Requires: a paired, connected app.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-servers.yaml
+- assertVisible: "Connected"
+- tapOn: "Disconnect"
+- waitForAnimationToEnd
+- assertNotVisible: "Connected"

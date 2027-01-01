@@ -1,0 +1,38 @@
+# Reached through onboarding's own QR scanner now (Welcome -> Get Started ->
+# Privacy & Terms -> Permissions -> QRScanner) rather than the Connect Hub's
+# re-scan screen — the "Sign in" -> Skip -> "Continue Without Account" shortcut
+# this used to take to Connect Hub no longer exists (WelcomeScreen has no
+# sign-in CTA, and skipping sign-in is optional/instant, not a route to
+# Connect Hub). Both onboarding's `QRScannerRoute` and the Connect Hub's
+# `ConnectionQrScannerRoute` render the same `QRScannerScreen` composable, so
+# these assertions hold either way.
+#
+# UPDATED (permissions restructure): PermissionsScreen is Storage-only now —
+# Camera moved to this screen's own contextual request (fired the instant it
+# opens) and its button is "Continue", not "Grant Permissions". The
+# "Searching for desktop..." indicator that used to show here was removed:
+# it was simulated status with no real mDNS/network discovery behind it, the
+# same kind of fake UI already removed from Connect Hub's "nearby servers"
+# list.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+      microphone: allow
+      notifications: allow
+- waitForAnimationToEnd
+- tapOn: "Get Started"
+- tapOn:
+    id: "privacy_terms_checkbox"
+- tapOn:
+    id: "privacy_policy_checkbox"
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- assertNotVisible: "Searching for desktop..."
+- assertVisible: "Enter IP Address Manually"
+- assertVisible: "Don't have the desktop app?"

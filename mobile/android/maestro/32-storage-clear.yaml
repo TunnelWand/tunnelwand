@@ -1,0 +1,33 @@
+# 32 — Storage screen shows real usage and Clear Cache works (Tier 1.8).
+# The breakdown (Downloads / Cache / Other) and device "X of Y used" headline are
+# computed from the real filesystem; Clear Cache deletes the cache and confirms.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element:
+      text: "Storage Management"
+    direction: DOWN
+- tapOn: "Storage Management"
+# Real breakdown labels render (not the old hardcoded "Videos/Other").
+- extendedWaitUntil: { visible: "Other apps & system", timeout: 8000 }
+- assertVisible: "Cache"
+- assertVisible: "Downloads"
+# Device usage headline is computed ("… of … used").
+- assertVisible: ".* of .* used"
+# Clear Cache (button label may include the size, e.g. "Clear Cache (12 MB)").
+# It's disabled when there's nothing to clear, so the tap is best-effort.
+- tapOn:
+    text: "Clear Cache.*"
+    optional: true
+- assertVisible:
+    text: "Cache cleared"
+    optional: true
+- assertVisible: "Storage"

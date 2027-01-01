@@ -1,0 +1,66 @@
+# DISABLED: accounts are off in this release (ACCOUNTS_ENABLED = false), so the
+# sign-in screens are unreachable and this flow cannot pass. It also still starts
+# from a Welcome "Sign in" button that no longer exists. Kept for when accounts
+# return; skip it when running the suite.
+#
+# 77 — System Back behavior across the auth graph: Sign In → Welcome, Create
+# Account → Sign In, Forgot Password → Sign In, and dismissing the Skip
+# warning sheet → Sign In (catalog backlog id `13-auth-back-navigation`).
+# Each screen's `onBack` is a plain `navController.popBackStack()` in
+# AuthNavigation.kt, and system Back is expected to trigger the same
+# behavior as the on-screen Back arrow. Backend-free.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Sign in"
+- assertVisible: "Welcome Back"
+
+# Sign In → Welcome.
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Get Started"
+- assertNotVisible: "Welcome Back"
+
+# Create Account → Sign In.
+- tapOn: "Sign in"
+- assertVisible: "Welcome Back"
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+- tapOn: "Create account"
+- assertVisible: "Create Account"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+# Not asserting `assertNotVisible: "Create Account"` here: it's both this
+# screen's heading AND the button label back on Sign In screen's bottom link
+# text differs ("Create account", lowercase a) but the outgoing screen's
+# heading node can transiently still be in the hierarchy for a frame during
+# the pop transition, making this check flaky. "Welcome Back" being visible
+# is sufficient proof we're back on Sign In.
+
+# Forgot Password → Sign In.
+- tapOn: "Forgot password?"
+- assertVisible: "Forgot Password?"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+- assertNotVisible: "Forgot Password?"
+
+# Skip warning sheet → Sign In (system Back dismisses the bottom sheet).
+# Sign In's `rememberScrollState()` persists across the popBackStack we just
+# did (same composable instance, not recreated), and we scrolled it down
+# earlier to reach "Create account" — so the top-bar "Skip" button can be
+# scrolled out of view here. Scroll back up first.
+- scrollUntilVisible:
+    element: "Skip"
+    direction: UP
+- tapOn: "Skip"
+- waitForAnimationToEnd
+- assertVisible: "Skip Sign In?"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Welcome Back"
+- assertNotVisible: "Skip Sign In?"

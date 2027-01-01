@@ -1,0 +1,35 @@
+# 48 — QR scanner: expired pairing code error (catalog backlog id
+# `24-qr-expired-code`).
+#
+# LIMITATION: same as 47-qr-invalid-payload.yaml — Maestro cannot aim the
+# camera, so only the scriptable part is covered here. 47's header shows how to
+# present a QR code to an emulator camera for the manual step.
+#
+# The desktop's rejection of a stale code is covered by
+# 54-manual-pair-expired-code.yaml (same request, typed instead of scanned).
+#
+# UPDATED (onboarding restructure): the "Sign in" -> "Skip" -> "Continue
+# Without Account" shortcut into a fresh Connect Hub no longer exists — this
+# now needs the same "already paired once, currently on the Connect Hub"
+# precondition as 55-saved-server-connect.yaml. The rest of this flow is
+# unaffected (it never touches the manual-connect form).
+#
+# UPDATED (permissions restructure): the "Searching for desktop..." indicator
+# formerly asserted here was removed from QRScannerScreen — it was simulated
+# status with no real discovery behind it (same kind of fake UI already
+# removed from Connect Hub's "nearby servers" list).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Scan QR Code"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Allow|While using the app|Only this time"
+    optional: true
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+# MANUAL STEP (not automatable by Maestro): show a QR code with a valid host/port
+# but an expired pairing code; confirm the rejection surfaces with no crash.

@@ -1,0 +1,24 @@
+# 24 — Sleep timer: pick a preset, start, then cancel.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Sleep timer", timeout: 6000 }
+- tapOn: "Sleep timer"
+- extendedWaitUntil: { visible: "30 min", timeout: 8000 }
+- tapOn: "30 min"
+- tapOn: "Start"
+- extendedWaitUntil: { visible: "remaining|Cancel", timeout: 6000 }
+- tapOn: "Cancel"

@@ -1,0 +1,23 @@
+# 59 - reached through More > Servers. Requires: a paired, connected app.
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: "192.168.0.192:5697"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- runFlow: subflows/open-servers.yaml
+# The connected server's card has no options button, so disconnect to get the
+# saved-server row.
+- tapOn: "Disconnect"
+- tapOn: "Server options"
+- extendedWaitUntil:
+    visible: "Edit Server Name"
+    timeout: 5000
+- assertVisible: "Set as Default"
+- assertVisible: "View Connection Info"
+- assertVisible: "Delete Server"
+# Dismiss the sheet (system Back) and confirm we are still on Server Management.
+- back
+- waitForAnimationToEnd
+- assertVisible: "Server management"

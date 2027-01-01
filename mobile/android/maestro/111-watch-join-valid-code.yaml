@@ -1,0 +1,60 @@
+# 111 — Join a session with a valid code (catalog `102-watch-join-valid-code`).
+#
+# Single-device: a session this device created still shows under "Active
+# Sessions Nearby" after returning to the lobby via the top-bar Back arrow
+# (which just pops the back stack — no `leaveSession()` call), and tapping
+# that row calls `joinSession(session.inviteCode)` directly — the exact same
+# code path a manually-typed code + "Join" tap would take, without this flow
+# needing to read/copy the dynamic invite-code text off screen. Back (not
+# Leave Session) is used deliberately here because this flow's purpose is
+# "join a session that is still live" — Leaving would end the session and
+# there would be nothing valid left to join.
+#
+# **Bug found, now fixed (tracked bug #20)**: this flow previously avoided
+# "Leave Session" entirely because doing so, then tapping the same
+# still-listed row, failed with a real "Session not found or not live" error
+# banner — `leaveSession()` correctly ends the session server-side, but the
+# lobby's `WatchTogetherViewModel` only fetched `listSessions()` once (in
+# `init {}`), so the stale row lingered and kept advertising a session the
+# server would now reject. Fixed: `WatchTogetherLobbyScreen` now re-triggers
+# `refreshLobby()` via `LaunchedEffect(Unit)` every time the lobby composable
+# re-enters composition (including on nav-back after Leave), plus
+# `joinSession()` drops a session from the list immediately as a fallback if
+# the server ever rejects a join as not-found/not-live/ended. This flow keeps
+# using Back — it's the correct path for "join a still-live session", not a
+# workaround — see `113-watch-leave-session.yaml` for direct regression
+# coverage of the fixed Leave-then-stale-list behavior (a session properly
+# ended via Leave must disappear from "Active Sessions Nearby").
+# Precondition: app already paired.
+# NOTE: the session screen is tabbed ("Now Playing" / "Chat"). The invite
+# code renders as the bare code in a hero block, not "Code <code>", so
+# anchor on the tab label rather than the code text.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+- tapOn: "Start watching together"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+- assertVisible: "Leave"
+
+# Back (not Leave Session) — the session stays live server-side.
+- tapOn: "Back"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+# The still-live session shows under Active Sessions Nearby — join it.
+- extendedWaitUntil: { visible: "Active Sessions Nearby", timeout: 10000 }
+- tapOn: { text: ".*'s room", below: "Active sessions nearby", index: 0 }
+- extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+- assertNotVisible: "Session not found or not live"
+- assertVisible: "Participants.*"
+- assertVisible: "Leave"
+
+# Clean up: actually leave now that the join path is proven.
+- tapOn: "Leave"
+- waitForAnimationToEnd

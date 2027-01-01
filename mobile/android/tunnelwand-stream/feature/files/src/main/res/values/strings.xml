@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top app bar -->
+    <!-- NOTE: kept as Title Case, not sentence case, deliberately: this is
+         the app's own branded name for this screen and is asserted verbatim
+         (case sensitive) by dozens of Maestro E2E flows under
+         mobile/android/maestro/ and by app/src/androidTest's
+         BottomNavigationSelectedStateTest. Re-casing it would break those
+         suites, which live outside this module. -->
+    <string name="files_library_title">Videos</string>
+    <string name="files_music_title">Music</string>
+    <string name="files_folders_title">Folders</string>
+    <string name="files_picker_title">Choose a video</string>
+    <string name="files_picker_banner_message">Tap a video to add it to your Watch Together session.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="content_desc_back">Back</string>
+    <!-- Also reused as the "Browse folders" empty-state action button label. -->
+    <string name="files_browse_folders">Browse folders</string>
+    <string name="files_toggle_library">Library</string>
+    <string name="content_desc_search">Search</string>
+    <string name="content_desc_toggle_view">Toggle view</string>
+
+    <!-- Filters -->
+    <string name="filter_videos">Videos</string>
+    <string name="filter_audio">Audio</string>
+    <string name="filter_folders">Folders</string>
+    <string name="filter_all">All</string>
+    <string name="filter_show_all_files">Show all files</string>
+
+    <!-- Sort -->
+    <string name="sort_name">Name</string>
+    <string name="sort_date">Date modified</string>
+    <string name="sort_size">File size</string>
+    <string name="sort_type">File type</string>
+    <string name="sort_chip_label">Sort: %1$s</string>
+
+    <!-- Empty / error states -->
+    <string name="empty_state_error_title">Unable to load files</string>
+    <string name="action_retry">Retry</string>
+    <string name="empty_state_library_title">Your library is empty</string>
+    <string name="empty_state_library_subtitle">Play a video once, or scan your library from the desktop app, to see it here.</string>
+    <string name="filter_noun_videos">videos</string>
+    <string name="filter_noun_audio">audio</string>
+    <string name="filter_noun_folders">folders</string>
+    <string name="filter_noun_playable_media">playable media</string>
+    <string name="scope_in_this_folder">in this folder</string>
+    <string name="scope_in_your_library">in your library</string>
+    <string name="empty_state_filtered_title">No %1$s %2$s</string>
+    <string name="empty_state_filtered_subtitle">Some files here aren\'t shown by the current filter.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="empty_state_no_library_folders_title">No library folders</string>
+    <string name="empty_state_no_library_folders_subtitle">Desktop has no accessible library folders configured.</string>
+    <string name="empty_state_no_files_title">No files found</string>
+    <string name="empty_state_no_files_subtitle">This folder is empty.</string>
+
+    <!-- File row actions -->
+    <string name="content_desc_options">Options</string>
+    <string name="action_download">Download</string>
+    <string name="action_share">Share</string>
+    <string name="share_chooser_title">Share \"%1$s\"</string>
+
+    <!-- Opening documents in another app -->
+    <string name="open_downloading_title">Downloading</string>
+    <string name="open_no_app_title">No app can open this file</string>
+    <string name="open_no_app_message">\"%1$s\" was downloaded. You can share it with another app or device.</string>
+    <string name="action_close">Close</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search files...</string>
+    <string name="search_failed_title">Search failed</string>
+    <string name="search_empty_title">No results found</string>
+    <string name="search_empty_subtitle">Try a different search term or change filters.</string>
+    <!-- NOTE: kept as Title Case: asserted verbatim by
+         mobile/android/maestro/86-search-history-clear.yaml. -->
+    <string name="recent_searches_title">Recent Searches</string>
+    <string name="action_clear">Clear</string>
+</resources>

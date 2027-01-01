@@ -1,0 +1,143 @@
+# 143 — Rotate Home, Library, Watch, Settings (catalog
+# `143-rotation-core-screens`).
+# `setOrientation` is a real Maestro device command (not a coordinate tap).
+# MainActivity declares `orientation|screenSize|screenLayout|smallestScreenSize`
+# in `android:configChanges` (see `89-player-landscape.yaml`'s header), so
+# rotation is handled in-place across the whole app, not per-Activity.
+#
+# BUG FIXED (was: confirmed live over several careful repro attempts,
+# narrowing down `89-player-landscape.yaml`'s finding precisely): rotating to
+# landscape WHILE INSIDE A SUBFOLDER of the Library (e.g. `test-media`) used
+# to blank the folder contents — no items, no "No files found" empty state,
+# no error, no loading spinner. Rotating at the Library ROOT never
+# reproduced it (root content always stayed visible across rotation) — the
+# bug was specific to being inside a scanned subfolder.
+#
+# ROOT CAUSE (traced in `FileBrowserScreen.kt`): the filter/breadcrumb/sort
+# header rows lived in a plain, non-scrolling `Column` stacked directly above
+# a separately-scrolling file `LazyColumn`. A `Column` gives an unweighted
+# trailing child only whatever height is left over after its earlier
+# siblings are measured. In a short landscape viewport, and especially
+# inside a subfolder (which adds the extra Filter row not shown at the
+# library root), those fixed header rows could consume nearly all available
+# height, leaving the file list a sliver a few dozen px tall — too small to
+# render even one ~64dp row, and with no way to scroll into the rest of the
+# (perfectly intact) `files` state. Verified via a `uiautomator` bounds dump:
+# the reserved list region shrank from ~510px (portrait) to well under one
+# item's row height (landscape) while `files` still held every real entry.
+# FIX: `FileBrowserContent` now hosts the header rows AND the file rows in
+# ONE `LazyColumn`, so the header scrolls with the content instead of
+# permanently reserving space it doesn't have — file rows stay reachable by
+# scrolling even when the header eats most of a short landscape viewport
+# (this flow's subfolder section below scrolls to confirm exactly that).
+#
+# Recovery note — this also resolves the discrepancy with
+# `89-player-landscape.yaml`'s older header, which claimed rotating back to
+# PORTRAIT did NOT self-recover the (now-fixed) blank state. Verified live
+# post-fix: rotating back to PORTRAIT (with `waitForAnimationToEnd` after)
+# shows the full folder contents immediately, no scroll needed.
+#
+# Separate finding, incidental to this flow (not a rotation bug — reproduces
+# in plain portrait too): once inside `test-media`, the breadcrumb row
+# renders the desktop's full HOST filesystem path as separate breadcrumb
+# segments (e.g. "Home > home > bhagyarsh > Desktop > Tunnel > tunnelwand >
+# tunnelwand > test-media" in this dev environment) instead of treating the
+# scanned library folder as the root — i.e. it leaks the desktop's real
+# absolute directory structure into the UI. Not asserted by this flow (out
+# of scope for a rotation regression test); flagged here and in the batch
+# report as a candidate for its own catalog entry.
+# Precondition: app already paired; library has test-media/video + audio.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+
+# ── Home: survives rotation ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+# Rotate FIRST, while the quick-action cards are still in view — scrolling
+# away from the top would make these asserts fail for scroll reasons rather
+# than rotation ones, which is what this flow is actually testing.
+- extendedWaitUntil: { visible: { id: "nav_home" }, timeout: 10000 }
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: { id: "nav_home" }
+- assertVisible: "Saved"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+# "Recently Played" sits below "Continue Watching", which only renders when
+# in-progress videos exist and grows with each one — so its position depends
+# on watch-history state. Scroll to it instead of assuming it is in view.
+- scrollUntilVisible:
+    element: { text: "Recently Played" }
+    direction: DOWN
+    timeout: 15000
+    timeout: 15000
+
+# ── Watch: survives rotation ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: "Start a Session"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: "Watch Together"
+
+# ── Settings: survives rotation ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- setOrientation: LANDSCAPE_LEFT
+# Landscape's shorter viewport puts lower sections below the fold at the top
+# of the list — assert what's actually in view instead of assuming a fixed
+# scroll position, then scroll to confirm the rest of the list still renders.
+- assertVisible: "ACCOUNT"
+- scrollUntilVisible:
+    element: { text: "STORAGE" }
+    direction: DOWN
+- assertVisible: "STORAGE"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: "Settings"
+
+# ── Library root: survives rotation (the bug is subfolder-specific) ──
+# "test-media" only renders in the secondary "Browse folders" mode (Library
+# tab overhaul) — switch into it before asserting the folder-root content.
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- assertVisible: "test-media"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible: "test-media"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: "test-media"
+
+# ── Library subfolder: regression-guards the fixed blank-list bug (see header) ──
+# Already in "Browse folders" mode from the section above.
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "video", timeout: 8000 }
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+# The header (filter/breadcrumb/sort rows) now legitimately fills most of a
+# short landscape viewport, so the first file row is below the fold — that's
+# expected (same pattern as the Settings section above). The regression this
+# guards is the file rows being permanently UNREACHABLE, not merely
+# scrolled-past, so scroll for it explicitly rather than asserting immediate
+# no-scroll visibility.
+- scrollUntilVisible:
+    element: { text: "video" }
+    direction: DOWN
+- assertVisible: "video"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+# Recovers immediately in PORTRAIT, no scroll needed (verified live).
+- assertVisible: "video"

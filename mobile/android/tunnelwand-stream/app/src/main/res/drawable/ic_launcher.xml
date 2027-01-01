@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F0CFA2"
+        android:pathData="M0,0h108v108H0z" />
+    <!-- Brand mark, drawn on a 64-unit grid, scaled and centred. -->
+    <group
+        android:scaleX="0.95"
+        android:scaleY="0.95"
+        android:translateX="23.6"
+        android:translateY="23.6">
+        <path
+            android:fillColor="#1A1816"
+            android:pathData="M10.67 17A24 24 0 0 1 56 28V33Z" />
+        <path
+            android:fillColor="#1A1816"
+            android:pathData="M9.20 20.5L56 49V60H8V28A24 24 0 0 1 9.20 20.5Z" />
+    </group>
+</vector>

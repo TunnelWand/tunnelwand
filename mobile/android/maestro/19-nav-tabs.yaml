@@ -1,0 +1,18 @@
+# 19 — Bottom-nav tab switching reaches every top-level destination.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: { id: "nav_home" }, timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_saved" }
+- extendedWaitUntil: { visible: "No Downloads|Saved", timeout: 10000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- extendedWaitUntil: { visible: "Watch together", timeout: 10000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- extendedWaitUntil: { visible: "Recently Played", timeout: 10000 }
+- tapOn: { id: "home_tile_videos" }
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }

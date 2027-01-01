@@ -1,0 +1,52 @@
+# 141 — Background the app during video playback; foreground state is
+# acceptable (catalog `141-background-foreground-player`).
+#
+# Unlike audio (`feature/audio` — see `43-audio-background-playback.yaml`),
+# video playback has NO `MediaSessionService`/foreground-service equivalent
+# (confirmed: `grep -rl MediaSessionService feature/player/src/main` finds
+# nothing) — the ExoPlayer instance lives with the player composable/
+# ViewModel, tied to the normal Activity lifecycle.
+#
+# FINDING (verified live — same root cause documented in
+# `140-background-foreground-library.yaml`'s header, confirmed here to also
+# apply to the player): `MainActivity` has no `android:launchMode` (defaults
+# to `standard`), so `pressKey: Home` + `launchApp` — or a real user
+# re-tapping the launcher icon instead of using Recents — creates a fresh
+# `MainActivity` instance rather than resuming the existing one. The player
+# screen does NOT survive the round trip: the app lands back on the Library,
+# not the player, and (since there's no MediaSessionService for video) the
+# stream itself is gone, not just backgrounded. This also reproduces on the
+# pre-existing `43-audio-background-playback.yaml`, which now fails at the
+# equivalent step in this same environment/session — see the batch report.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+# Background mid-playback.
+- pressKey: Home
+- waitForAnimationToEnd
+- launchApp:
+    clearState: false
+
+# FINDING: NOT still on the player — back on the Library instead (fresh
+# MainActivity instance; see header), landing on the primary Library
+# (indexed) view specifically — `BrowseMode` is in-memory ViewModel state
+# that defaults there, so "test-media" (Folders mode) does not survive
+# either. No crash, no stuck/frozen UI, which is the one thing this flow
+# guarantees regardless of the launch-mode finding.
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- assertNotVisible: "test-media"

@@ -1,0 +1,83 @@
+# 13 — File-type edge cases: nothing crashes the app.
+#
+# - corrupt video (.mp4) still routes to the player and shows an error state
+#   (the player UI mounts; ExoPlayer fails gracefully — no app crash).
+# - non-playable files (PDF/doc/archive/zero-byte/unicode-named) are downloaded
+#   and handed to another app — tapping must not crash, and closing whatever
+#   opened returns to the browser.
+#
+# Precondition: app already paired; library has the test-media corpus
+# (video/corrupt_truncated.mp4 and the test-media/other documents).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+
+# ── Corrupt video: player mounts, fails gracefully, Back returns (no crash) ────
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: { text: "corrupt_truncated.mp4" }, direction: DOWN }
+- tapOn: "corrupt_truncated.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"
+- pressKey: Back        # video → test-media
+- waitForAnimationToEnd
+
+# ── Non-playable files in test-media/other open elsewhere safely ─────────────────────
+# Non-media files are hidden by default (Library tab overhaul) — reveal them.
+- tapOn: "other"
+- waitForAnimationToEnd
+- tapOn: "Show all files"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "document.pdf", timeout: 8000 }
+# PDF
+- tapOn: "document.pdf"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: "Videos"
+    commands:
+      - back
+- assertVisible: "document.pdf"
+# Archive
+- scrollUntilVisible: { element: { text: "archive.zip" }, direction: DOWN }
+- tapOn: "archive.zip"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: "Videos"
+    commands:
+      - back
+- assertVisible: "archive.zip"
+# Zero-byte edge file
+- scrollUntilVisible: { element: { text: "zero_byte_file.dat" }, direction: DOWN }
+- tapOn: "zero_byte_file.dat"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: "Videos"
+    commands:
+      - back
+- assertVisible: "zero_byte_file.dat"
+# Unicode-named text file
+- scrollUntilVisible: { element: { text: "ünïcødé_名前.txt" }, direction: DOWN }
+- tapOn: "ünïcødé_名前.txt"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: "Videos"
+    commands:
+      - back
+- assertVisible: "ünïcødé_名前.txt"
+# App is still alive and in the browser.
+- assertVisible: "Videos"

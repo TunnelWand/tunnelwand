@@ -1,0 +1,61 @@
+# 57 — "Try Again" on the Connection Error screen returns to the Connect Hub
+# without crashing or silently auto-retrying into the library (catalog backlog
+# id `33-server-error-retry`).
+# ConnectionViewModel.retryConnection() just resets connectionState and the
+# error-screen's onRetry pops the back stack — it does not re-attempt the
+# connection automatically. No live backend required.
+#
+# Regression coverage (fix batch F1): this flow used to fail — ConnectHubRoute
+# and ConnectionErrorRoute resolved two different ConnectionViewModel instances
+# (route-scoped vs graph-scoped), so retryConnection() reset a VM instance that
+# ConnectHub's LaunchedEffect wasn't watching, and "Try Again" bounced straight
+# back to this same error screen (infinite loop). Fixed in
+# ConnectionNavigation.kt by graph-scoping ConnectHubRoute's ViewModel too; this
+# flow now passes.
+#
+# UPDATED (onboarding restructure): the "Sign in" -> "Skip" -> "Continue
+# Without Account" shortcut into a fresh Connect Hub no longer exists —
+# PRECONDITION is now the same as 55-saved-server-connect.yaml: device
+# already paired once, app currently resolves to the Connect Hub.
+#
+# ConnectHubScreen redesign + a separate, unrelated TLS-certificate-pinning
+# change (see 50-manual-pair-host-port.yaml's header) both affect the trigger
+# for this flow, but not its actual subject (the Retry button's navigation):
+# - Manual Connect is now collapsed behind a "Connect Manually" toggle (tap
+#   to expand), and the form's submit button now reads "Connect" (was
+#   ambiguously also "Connect Manually").
+# - ConnectionViewModel.connectManually() no longer attempts a real network
+#   connection to the typed (unreachable) host — it's now a synchronous,
+#   input-independent refusal. This still reliably reaches the Connection
+#   Error screen (even faster/more deterministically than before, since
+#   there's no network timeout to wait out).
+# - `showManualForm` is local Compose state, not ViewModel-hoisted, so
+#   popping back from Connection Error resets the form to collapsed — the
+#   final assertion was updated from "Manual Connect"/"Server URL" (always
+#   expanded) to the collapsed "Connect Manually" toggle.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Connect Manually"
+- waitForAnimationToEnd
+- tapOn: "Server URL"
+- inputText: "10.255.255.1:9999"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Pairing Code"
+    direction: DOWN
+- tapOn: "Pairing Code"
+- inputText: "0000-0000"
+- hideKeyboard
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Try Again"
+    timeout: 5000
+- tapOn: "Try Again"
+- waitForAnimationToEnd
+- assertVisible: "Connect Manually"
+- assertNotVisible: "Videos"

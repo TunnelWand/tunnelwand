@@ -1,0 +1,72 @@
+# 21 — Player overflow menu opens its sub-screens (subtitles, chapters, etc.).
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Subtitles / audio screen
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Subtitles", timeout: 6000 }
+- tapOn: "Subtitles"
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+# Chapters
+# Controls auto-hide 5s after they appear, and Maestro's step overhead can
+# exceed that between returning from a sub-screen and the next tap. Reveal
+# them the way a user does — tap the player surface — instead of assuming
+# they are still up. Guarded so it is a no-op when they already show.
+- runFlow:
+    when:
+      notVisible: "More options"
+    commands:
+      - tapOn: { id: "player-surface" }
+      - extendedWaitUntil: { visible: "More options", timeout: 6000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Chapters", timeout: 6000 }
+- tapOn: "Chapters"
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+# Playback settings
+# Controls auto-hide 5s after they appear — reveal them the way a user does.
+- runFlow:
+    when:
+      notVisible: "More options"
+    commands:
+      - tapOn: { id: "player-surface" }
+      - extendedWaitUntil: { visible: "More options", timeout: 6000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Playback settings", timeout: 6000 }
+- tapOn: "Playback settings"
+- extendedWaitUntil: { visible: "Speed", timeout: 8000 }
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+# Controls auto-hide 5s after they appear, and Maestro's step overhead can
+# exceed that between returning from a sub-screen and the next tap. Reveal
+# them the way a user does — tap the player surface — instead of assuming
+# they are still up. Guarded so it is a no-op when they already show.
+- runFlow:
+    when:
+      notVisible: "More options"
+    commands:
+      - tapOn: { id: "player-surface" }
+      - extendedWaitUntil: { visible: "More options", timeout: 6000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Sleep timer", timeout: 6000 }
+- assertVisible: "Equalizer"
+- assertVisible: "Bookmarks"

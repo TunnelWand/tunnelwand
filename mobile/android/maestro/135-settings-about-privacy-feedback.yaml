@@ -1,0 +1,68 @@
+# 135 — About, Privacy Policy, Feedback route smoke (catalog
+# `135-settings-about-privacy-feedback`).
+#
+# BUG FIXED: `AboutRoute` and `FeedbackRoute` were both registered in
+# `SettingsNavigation.kt` and `AboutScreen.kt`/`FeedbackScreen.kt` were fully
+# implemented, but there was ZERO UI entry point to either anywhere in the
+# app — `SettingsScreen.kt`'s "Version" row (the only plausible entry point
+# to About) had a literal no-op display-only row, and there was no
+# "Feedback" list item anywhere on the Settings screen at all.
+#
+# Fix: `SettingsScreen.kt` gained a dedicated "About" row (right after the
+# existing non-interactive "Version" row, which stays as-is — it's a plain
+# version-number display, not the About entry point) and a "Feedback" row
+# at the end of the ABOUT section, wired through new
+# `onNavigateToAbout`/`onNavigateToFeedback` parameters to
+# `navigate(AboutRoute)` / `navigate(FeedbackRoute)` in
+# `SettingsNavigation.kt`.
+#
+# The Privacy policy row has no in-app screen: it opens the hosted page, so this
+# flow only checks that the row is there.
+#
+# Scroll-position note (verified live when this flow ran back-to-back with
+# others in one `maestro test a.yaml b.yaml …` invocation): Settings can
+# retain its scroll position across a fresh `launchApp` in that batched-CLI
+# scenario in a way a standalone `maestro test 135-*.yaml` run doesn't
+# reproduce — same class of issue documented in `131-settings-storage.yaml`.
+# Assert the always-visible sticky top-bar title ("Settings") rather than a
+# specific mid-list section header after any navigation round trip.
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "Settings", timeout: 10000 }
+
+# Privacy policy: the row is listed. It is not tapped, because it opens
+# https://tunnelwand.com/privacy in the device browser.
+- scrollUntilVisible:
+    element: { text: "Privacy policy" }
+    direction: DOWN
+- assertVisible: "Privacy policy"
+
+# About: now has its own row, distinct from the non-interactive "Version"
+# display row above it.
+- scrollUntilVisible:
+    element: { text: "About" }
+    direction: DOWN
+# "About" is also the section header, so tap the row by its subtitle.
+- tapOn: "App info and credits"
+- extendedWaitUntil: { visible: "TunnelWand Stream", timeout: 8000 }
+- assertVisible: "Built with"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Settings"
+
+# Feedback: now has its own row at the bottom of the ABOUT section.
+- scrollUntilVisible:
+    element: { text: "Feedback" }
+    direction: DOWN
+- tapOn: "Feedback"
+- extendedWaitUntil: { visible: "Tell us what's working — or what isn't.", timeout: 8000 }
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Settings"

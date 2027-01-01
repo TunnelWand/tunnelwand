@@ -1,0 +1,128 @@
+# 168 — Two-device Watch Together **playback sync**: device A creates a session
+# and opens the shared video, device B joins and opens the same video, and both
+# land on the session's playback state over the sync WebSocket
+# (`WS /api/v1/syncplay/sessions/:id/ws`).
+#
+# `163-watch-two-devices.yaml` covers session create/join/chat/leave. This flow
+# covers the playback layer added on top of it: the video actually attached to
+# the session, tap-to-play from the session card, and the player binding itself
+# to the session.
+#
+# Two roles, one per device (run sequentially — see 160's note on the Maestro
+# CLI concurrency limit):
+#
+#   maestro --device <deviceA-serial> test --env ROLE=creator \
+#     mobile/android/maestro/168-watch-two-devices-playback-sync.yaml
+#   # read the invite code off device A's session screen ("Code …"), then:
+#   maestro --device <deviceB-serial> test --env ROLE=joiner \
+#     --env INVITE_CODE=<code-from-device-A> \
+#     mobile/android/maestro/168-watch-two-devices-playback-sync.yaml
+#
+# ROLE/INVITE_CODE are deliberately NOT declared in an `env:` block — a
+# flow-declared default silently overwrites `--env` on this Maestro CLI (see
+# `163`'s header for the full writeup). Always pass `--env ROLE=...`.
+#
+# Preconditions: both devices paired to the same desktop server
+# (`scripts/maestro-pair.sh <serial>`), with test-media/video scanned.
+#
+# Sessions are created EMPTY — creation used to silently attach whatever the
+# host last watched, which showed a video the host never chose. The creator
+# half therefore picks a video explicitly via "Choose something to watch";
+# opening it attaches it to the session (the player repoints the session it is
+# bound to), which is what the joiner half then asserts propagated.
+#
+# **Do NOT add `hideKeyboard` on the active-session screen.** Verified live:
+# Maestro's hideKeyboard issues a Back press here, which pops the session screen
+# back to the lobby and makes every subsequent selector fail with a confusing
+# "element not found" rather than a navigation error. The keyboard is not open
+# after Create Session/Join anyway — it only becomes an issue after typing a
+# chat message (as `163` does), and that IME state squeezes the whole top of the
+# session screen — video row, "Live" badge, "Code …", participants — to
+# `bounds="[0,0][0,0]"` (the same `WindowInsets.safeDrawing` dead zone as
+# tracked bug #25). This flow therefore never types chat.
+#
+# The player's top-bar controls AUTO-HIDE a few seconds after the player opens;
+# only "Lock" stays. Assert on "Lock" rather than "More options" — asserting the
+# latter races the fade and fails intermittently even though the player is up.
+# NOTE: the session screen is tabbed ("Now Playing" / "Chat"). The invite
+# code renders as the bare code in a hero block, not "Code <code>", so
+# anchor on the tab label rather than the code text.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+
+- runFlow:
+    when:
+      true: ${ROLE == 'creator'}
+    commands:
+      - tapOn: "Start watching together"
+      - extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+      - assertVisible: "Leave"
+      # A brand-new session has no video yet — the empty state leads with the
+      # invite code and a "Waiting for a video" badge rather than a fake
+      # thumbnail.
+      - assertVisible: "Waiting for a video"
+      # Pick one — opening it attaches it to this session.
+      - tapOn: { id: "watchtogether-choose-video-btn" }
+      - waitForAnimationToEnd
+      - tapOn: "test-media"
+      - waitForAnimationToEnd
+      - tapOn: "video"
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: { text: "long_playback_3min.mp4" }
+          direction: DOWN
+          timeout: 20000
+      - tapOn: "long_playback_3min.mp4"
+      - waitForAnimationToEnd
+      # Android's one-time immersive-mode hint can cover the player.
+      - tapOn: { text: "Got it", optional: true }
+      - extendedWaitUntil: { visible: "Lock", timeout: 20000 }
+      # Left playing here on purpose: the joiner half asserts against a session
+      # that already has a real playback state, and re-runs create fresh
+      # sessions anyway.
+
+- runFlow:
+    when:
+      true: ${ROLE == 'joiner'}
+    commands:
+      - assertVisible: "Enter session code"
+      - tapOn: "Enter session code"
+      # Verified live: typing immediately after focusing this field can drop a
+      # character (observed "dbdp-3d5bk" arriving as "dbp-3d5bk", which then
+      # fails with "Session not found or not live" — a confusing symptom for
+      # what is really a lost keystroke). Settle first, and clear any residue
+      # from a previous attempt.
+      - waitForAnimationToEnd
+      - eraseText
+      - inputText: ${INVITE_CODE}
+      - waitForAnimationToEnd
+      - assertVisible: ${INVITE_CODE}
+      - tapOn: "Join"
+      - extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+      - assertNotVisible: "Session not found or not live"
+      - assertVisible: "Leave"
+      # The creator's video propagated to this device via the session.
+      - assertVisible: { text: ".*\\.(mp4|mkv|webm|mov)$" }
+      - waitForAnimationToEnd
+      - tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$" }
+      - waitForAnimationToEnd
+      - tapOn: { text: "Got it", optional: true }
+      - extendedWaitUntil: { visible: "Lock", timeout: 20000 }
+      # Cleanup: back out of the player and leave the session (the creator's
+      # own session is left running by design — same as `163`).
+      - tapOn: { text: "Back", optional: true }
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Leave"
+          commands:
+            - tapOn: "Leave"
+            - extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }

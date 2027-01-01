@@ -1,0 +1,27 @@
+# 38 — Chat send works end-to-end.
+# Home → Messages → open a device conversation → type a message → Send →
+# the sent bubble appears (server-persisted) and the input clears.
+# Precondition: app already paired; the desktop knows at least one linked device.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 8000 }
+# Open a uniquely-named device conversation (avoids the duplicate "Android Device" rows).
+- tapOn: "OnePlus CPH2649"
+- waitForAnimationToEnd
+- tapOn: "Type a message..."
+- inputText: "Hello from e2e"
+- tapOn: "Send"
+- waitForAnimationToEnd
+# Sent bubble is rendered (optimistic → replaced by the server-persisted message).
+- assertVisible: "Hello from e2e"
+# Input cleared after send (placeholder is back).
+- assertVisible: "Type a message..."
+# Back returns to the Messages list (no dead-end).
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Messages"

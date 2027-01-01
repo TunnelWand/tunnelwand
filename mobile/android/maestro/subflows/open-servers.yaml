@@ -1,0 +1,13 @@
+# Settings > Your computers opens Server Management in a connected app.
+appId: com.tunnelwand
+---
+- extendedWaitUntil:
+    visible:
+      id: "nav_settings"
+    timeout: 20000
+- tapOn:
+    id: "nav_settings"
+- tapOn: "Your computers"
+- extendedWaitUntil:
+    visible: "Server management"
+    timeout: 10000

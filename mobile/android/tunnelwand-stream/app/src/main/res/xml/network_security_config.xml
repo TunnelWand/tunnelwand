@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The desktop serves HTTPS with a self-signed certificate whose fingerprint the
+  app pins at pairing time (see CertificatePinStore), so no cleartext is needed
+  and none is allowed.
+
+  This config does not grant trust in the desktop's certificate: trust comes
+  solely from the pinned fingerprint enforced by PinnedTrustManager in
+  core:network. Adding the certificate to a trust-anchors block here would
+  weaken that, because it would apply to any host.
+
+  The account backend has no exception here. Accounts are disabled
+  (ACCOUNTS_ENABLED) until that backend is served over HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

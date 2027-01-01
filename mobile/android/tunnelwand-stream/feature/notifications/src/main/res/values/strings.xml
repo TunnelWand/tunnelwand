@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_mark_all_read_content_description">Mark all read</string>
+    <string name="notifications_clear_all_content_description">Clear all</string>
+    <string name="notifications_load_error_title">Couldn\'t load notifications</string>
+    <string name="notifications_retry_action">Retry</string>
+    <string name="notifications_empty_title">No notifications</string>
+    <string name="notifications_empty_subtitle">You\'re all caught up!</string>
+</resources>

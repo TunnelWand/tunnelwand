@@ -1,0 +1,51 @@
+# 44 — Connect Hub empty state (catalog backlog id `20-connect-hub-empty`).
+# No saved/recent servers, no active connection, and the manual-connect entry
+# point is present.
+#
+# UPDATED (onboarding restructure): WelcomeScreen no longer has a "Sign in"
+# CTA, and "Skip" -> "Continue Without Account" no longer exist -- that used
+# to be the only backend-free shortcut straight into a fresh Connect Hub (see
+# mobile/android/maestro/README.md's former "backend-free coverage was
+# removed" note). Worse for this specific flow: StartupViewModel now only
+# ever resolves to ConnectHubRoute once `hasCompletedOnboarding` is true (see
+# app/src/main/java/com/tunnelwand/navigation/StartupViewModel.kt), and that
+# flag only becomes true after a real, successful pairing
+# (OnboardingNavigation.kt's QRScannerRoute/ManualIPRoute call
+# `completeOnboarding()` only once a server actually connects). So a
+# genuinely fresh install can no longer reach the Connect Hub AT ALL — it
+# lands on Welcome instead, every time.
+#
+# PRECONDITION: pair this device once (e.g. 01-pair-browse-play-clip.yaml or
+# scripts/maestro-pair.sh) so `hasCompletedOnboarding` is set, THEN remove the
+# resulting saved server — Connect Hub's "Remove server" (X) icon on the
+# recent-server row, or run 62-server-delete-confirm.yaml — so zero rows
+# remain under "Recent Servers". Run this flow with clearState: false: the
+# app resolves straight to a genuinely empty Connect Hub (onboarding already
+# completed, no saved server, no active server) instead of back to Welcome.
+#
+# ConnectHubScreen redesign (unrelated to the onboarding restructure, but
+# also breaks this flow's original assertions): the nearby-server-scanning UI
+# was removed entirely — "No servers found nearby. Try refreshing or connect
+# manually." no longer exists anywhere in the composable. Manual Connect is
+# now collapsed behind a single "Connect Manually" toggle button instead of
+# always-visible fields (see 45/46/49-54/57/58's headers for the same
+# change), so the assertions below were updated to match.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "TunnelWand"
+- assertVisible: "Scan QR Code"
+- assertVisible: "Connect Manually"
+# No saved/active server, so neither section should render.
+- assertNotVisible: "Recent Servers"
+- assertNotVisible: "Connected"
+# The manual-connect entry point still exists with no saved servers — expand
+# it and confirm the form itself is present.
+- tapOn: "Connect Manually"
+- waitForAnimationToEnd
+- assertVisible: "Manual Connect"
+- assertVisible: "Server URL"
+- assertVisible: "Pairing Code"
+- assertVisible: "Connect"

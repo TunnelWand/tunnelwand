@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Verify your TunnelWand email</title>
+  <link rel="stylesheet" href="account.css">
+</head>
+<body>
+  <main>
+    <h1>Verify your email</h1>
+    <!-- A button rather than an automatic request, so that mail scanners that
+         open links do not use up the token. -->
+    <form id="form" method="post" data-action="verify" novalidate>
+      <label for="password">Password of your TunnelWand account</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <button type="submit">Verify my email</button>
+    </form>
+    <p id="status" role="status"></p>
+    <p>Did not create this account? Do not verify it.
+      <a href="forgot-password">Choose a new password</a> to take it over.</p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+  </main>
+  <script src="account.js"></script>
+</body>
+</html>

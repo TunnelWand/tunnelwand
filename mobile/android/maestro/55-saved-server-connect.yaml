@@ -1,0 +1,37 @@
+# 55 — Reconnect to a previously-paired saved server from the Connect Hub
+# (catalog backlog id `31-saved-server-connect`).
+#
+# PRECONDITION (not reachable from a clean UI state): the device must already
+# have a saved server row — pair once first, e.g. via
+# 01-pair-browse-play-clip.yaml or scripts/maestro-pair.sh — AND the app must
+# currently resolve to the Connect Hub instead of Home, i.e. no server is
+# active. An unreachable desktop no longer deactivates the paired server (Home
+# shows it as Offline with "Retry" and "Pair again", and the next launch opens
+# Home again), so get there explicitly: with the desktop unreachable, open the
+# app, tap "Pair again" on Home's Offline card, then on the Connect Hub tap the
+# saved server under "Recent Servers" and choose "Disconnect". The row stays
+# listed because ServerRepository.getAllServers() is independent of isActive.
+# Bring the desktop server back online, then run this flow with
+# clearState: false.
+#
+# Usage:
+#   maestro test --env RECENT_SERVER=192.168.0.192:5697 \
+#     mobile/android/maestro/55-saved-server-connect.yaml
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: ${RECENT_SERVER || "192.168.0.192:5697"}
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Recent Servers"
+- assertVisible: ${RECENT_SERVER}
+- tapOn: ${RECENT_SERVER}
+- extendedWaitUntil:
+    visible: "Set as Default"
+    timeout: 5000
+- tapOn: "Set as Default"
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 15000
+- assertVisible: { id: "nav_home" }

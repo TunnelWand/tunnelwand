@@ -1,0 +1,87 @@
+[package]
+name = "tunnelwand-desktop"
+version = "0.2.0"
+description = "TunnelWand Desktop"
+authors = ["bhagyarsh"]
+license = "Apache-2.0"
+edition = "2021"
+
+[lib]
+name = "tunnelwand_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.35", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "io-util", "process"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures = "0.3"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+hex = "0.4"
+
+# Web server
+axum = { version = "0.7", features = ["ws", "multipart"] }
+tower-http = { version = "0.5", features = ["timeout"] }
+
+# TLS. The server serves HTTPS with a self-signed certificate generated on
+# first run; Android pins its SHA-256 fingerprint, which it learns from the
+# pairing QR. See `shared/tls.rs`.
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+rcgen = "0.13"
+# Direct dependency only to install the process-level CryptoProvider: rustls
+# 0.23 refuses to pick one when both `ring` and `aws-lc-rs` are reachable in
+# the tree (axum-server and reqwest each pull a backend). See tls::init.
+rustls = { version = "0.23", features = ["ring"] }
+
+# QR code + image processing
+qrcode = "0.14"
+image = { version = "0.25", features = ["png", "jpeg"] }
+base64 = "0.22"
+
+# Networking
+local-ip-address = "0.6"
+uuid = { version = "1.7", features = ["v4"] }
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio", "sqlite"] }
+
+# File system
+dirs = "5.0"
+mime_guess = "2"
+chrono = { version = "0.4", features = ["serde"] }
+
+# Authentication
+pasetors = { version = "0.7.8", default-features = false, features = ["std", "v4"] }
+rand = "0.8"
+sha2 = "0.10"
+argon2 = { version = "0.5", features = ["std"] }
+# OS-native secret storage for the PASETO signing key: Keychain on macOS,
+# Credential Manager on Windows, Secret Service (GNOME Keyring/KWallet) on
+# Linux. Default features already pull in all three platform backends.
+keyring = "4.2.0"
+
+# System monitoring
+sysinfo = "0.33"
+
+# Hostname (advertised device name)
+hostname = "0.4"
+
+# HTTP client
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "http2", "charset", "macos-system-configuration"] }
+
+
+# PDF generation (document scanner merge)
+printpdf = { version = "0.7", features = ["embedded_images"] }
+
+[dev-dependencies]
+tokio = { version = "1.35", features = ["test-util"] }
+tempfile = "3"
+tokio-tungstenite = "0.24"

@@ -1,0 +1,82 @@
+# 164 — Device A sends a chat message, device B sees it (catalog
+# `164-chat-two-devices`). Run with two roles, one per physical/emulator
+# device, e.g.:
+#
+#   maestro --device <deviceA-serial> test --env ROLE=sender \
+#     --env MESSAGE="tw-e2e-164-<unique>" mobile/android/maestro/164-chat-two-devices.yaml
+#   maestro --device <deviceB-serial> test --env ROLE=receiver \
+#     --env MESSAGE="tw-e2e-164-<unique>" mobile/android/maestro/164-chat-two-devices.yaml
+#
+# **Known limitation of this shared dev environment (verified from the live
+# desktop DB, not a flow-writing mistake):** `list_chat_devices()`
+# (`desktop/.../features/chat/service.rs`) returns EVERY non-revoked paired
+# device with no `ORDER BY` and — checked live — no filter excluding the
+# calling device's own row either (a second, smaller finding: a device can
+# see itself in its own Messages list). This dev server has accumulated 24
+# non-revoked paired-device rows from prior e2e batches, several sharing the
+# exact same display name ("Google sdk_gphone64_x86_64" ×2-3, "Android
+# Device" ×4, "edge-e2e" ×3, …) with NO other distinguishing UI (no device
+# id, no last-seen, no online badge shown in `ChatListScreen.kt`). There is
+# no reliable Maestro text/testTag selector that guarantees "device A's row"
+# and "device B's row" resolve to the two specific live emulators rather
+# than to one of the many stale historical rows with the same name.
+#
+# This flow therefore identifies the conversation by CONTENT, not by row
+# identity: the sender picks the first "Google sdk_gphone64_x86_64" row it
+# finds and sends a caller-supplied unique `${MESSAGE}` string; the receiver
+# searches its own chat list for any row whose preview now contains that
+# exact string. If the sender's tap happened to land on a different stale
+# same-named row than the live receiving device, this flow will correctly
+# FAIL rather than false-positive — that outcome itself would confirm the
+# limitation above, not a bug in this YAML.
+#
+# ROLE/MESSAGE have NO defaults and are NOT declared in an `env:` block —
+# verified live (inspecting the exact `defineVariablesCommand` sequence in
+# Maestro's own `commands-*.json` run log, see `163-watch-two-devices.yaml`'s
+# header for the full write-up) that a flow-declared `env:` default is
+# applied AFTER `--env` on the command line and silently OVERWRITES it on
+# this Maestro CLI install. Omitting the `env:` block is required, not
+# stylistic, for `--env` to actually take effect — ALWAYS pass both
+# `--env ROLE=...` and `--env MESSAGE=...` explicitly.
+# Precondition: both devices already paired to the same desktop server.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 8000 }
+
+- runFlow:
+    when:
+      true: ${ROLE == 'sender'}
+    commands:
+      - tapOn: "Google sdk_gphone64_x86_64"
+      - waitForAnimationToEnd
+      - tapOn: "Type a message..."
+      - inputText: ${MESSAGE}
+      - tapOn: "Send"
+      - waitForAnimationToEnd
+      # Verified live: right after Send, the message can be genuinely
+      # rendered but hidden behind the still-open keyboard for a moment
+      # (screenshot at the moment of a bare `assertVisible` failure showed a
+      # blank viewport; hiding the keyboard immediately after revealed the
+      # sent bubble was already there). Hide the keyboard before asserting.
+      - hideKeyboard
+      - extendedWaitUntil: { visible: "${MESSAGE}", timeout: 5000 }
+
+- runFlow:
+    when:
+      true: ${ROLE == 'receiver'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            containsDescendants:
+              - ${MESSAGE}
+          timeout: 25000
+      - tapOn:
+          containsDescendants:
+            - ${MESSAGE}
+      - extendedWaitUntil: { visible: "${MESSAGE}", timeout: 8000 }

@@ -1,0 +1,37 @@
+# 99 — MP3 audio route (catalog `75-audio-player-mp3`).
+# Dedicated/deterministic version of `34-audio-play.yaml` (which opens
+# whichever playable audio file sorts first — that happens to already be an
+# .mp3, but this flow pins an explicit .mp3 fixture so it stays true to the
+# catalog item even if the corpus changes).
+# Fixture: test-media/audio/tone.mp3.
+# Precondition: app already paired; library has test-media/audio.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "audio"
+# The first match is the "Audio" filter chip (the default filter hides audio);
+# the second is the folder.
+- waitForAnimationToEnd
+- tapOn: { text: "audio", index: 1 }
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "tone.mp3" }
+    direction: DOWN
+- tapOn: "tone.mp3"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 10000 }
+- tapOn:
+    text: "Pause|Play"
+- waitForAnimationToEnd
+- assertVisible: "Now Playing"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

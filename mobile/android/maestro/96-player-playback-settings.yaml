@@ -1,0 +1,64 @@
+# 96 — Playback settings screen (catalog `69-player-playback-settings`).
+#
+# BUG FIXED: `PlayerTopBar`'s overflow menu previously had no "Playback
+# settings" entry even though `PlaybackSettingsScreen` (Speed chips / Aspect
+# Ratio chips / Auto-play next / Remember position / Hardware decoding /
+# Quality) was fully implemented and already routed
+# (`PlayerNavigation.kt` — `composable<PlaybackSettingsRoute>`), and
+# `VideoPlayerScreen` already accepted an `onPlaybackSettings` callback
+# parameter — but nothing called it and `PlayerTopBar` had no menu item to
+# trigger it, so the screen was unreachable dead code.
+#
+# Fix: `PlayerTopBar.kt` now has a "Playback settings" `MenuItem` in the
+# overflow `DropdownMenu` (grouped with Subtitles / Audio track / Aspect
+# ratio, since it's a superset of those quick controls), wired to a new
+# `onPlaybackSettings` parameter that `VideoPlayerScreen.kt` forwards to the
+# `onPlaybackSettings` callback it already received from `PlayerNavigation.kt`.
+#
+# This flow now exercises the real path: open the overflow menu, tap
+# "Playback settings", verify the real screen renders with its controls,
+# toggle a setting to confirm it's live (not decorative), and back out to
+# the player and then the library.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Playback settings", timeout: 6000 }
+- tapOn: "Playback settings"
+- extendedWaitUntil: { visible: "Auto-play next", timeout: 8000 }
+- assertVisible: "Speed"
+- assertVisible: "Aspect Ratio"
+- assertVisible: "Remember position"
+- assertVisible: "Hardware decoding"
+- assertVisible: "Quality"
+# Toggle a setting to confirm the controls are live, not just decorative.
+- tapOn: "Auto-play next"
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+# Back on the player now — not asserting "More options" here: the round trip
+# through Playback settings can outlast the 5s auto-hide timer (see
+# 41-player-controls-auto-hide.yaml / 98-player-queue.yaml), so the overlay
+# may have already faded. The Android back key is handled by the nav graph
+# regardless of overlay visibility, so two more presses reliably reach the
+# library either way.
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

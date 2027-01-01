@@ -1,0 +1,33 @@
+# 56 — Reconnecting to a saved server that is offline surfaces the Connection
+# Error screen instead of hanging or silently failing (catalog backlog id
+# `32-saved-server-offline`).
+#
+# PRECONDITION: same as 55-saved-server-connect.yaml (device already paired
+# once, app currently on the Connect Hub with the saved server under "Recent
+# Servers"), except the desktop server must stay OFF for this run so
+# ConnectionViewModel.setDefaultServer()'s health check fails and routes to
+# ConnectionErrorScreen. The message is the short "Can't reach <host>:<port>.
+# ..." text, and the server is NOT deactivated or removed by the failure.
+#
+# Usage:
+#   maestro test --env RECENT_SERVER=192.168.0.192:5697 \
+#     mobile/android/maestro/56-saved-server-offline.yaml
+appId: com.tunnelwand
+env:
+  RECENT_SERVER: "192.168.0.192:5697"
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Recent Servers"
+- assertVisible: ${RECENT_SERVER}
+- tapOn: ${RECENT_SERVER}
+- extendedWaitUntil:
+    visible: "Set as Default"
+    timeout: 5000
+- tapOn: "Set as Default"
+- extendedWaitUntil:
+    visible: "Connection Error|Connection Failed|offline"
+    timeout: 15000
+- assertVisible: "Try Again"
+- assertNotVisible: "Videos"

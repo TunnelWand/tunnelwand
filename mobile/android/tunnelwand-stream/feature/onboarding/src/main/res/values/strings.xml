@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared across onboarding screens -->
+    <string name="content_description_back">Back</string>
+    <string name="button_continue">Continue</string>
+
+    <!-- WelcomeScreen -->
+    <string name="app_name">TunnelWand</string>
+    <string name="subtitle_tagline">Your desktop. In your pocket.</string>
+    <string name="button_get_started">Get started</string>
+
+    <!-- PermissionsScreen -->
+    <string name="title_storage_access">Storage access</string>
+    <string name="subtitle_storage_access">TunnelWand needs storage access to save your downloads.</string>
+    <string name="permission_storage_title">Storage</string>
+    <string name="permission_storage_subtitle">Downloads use app storage on this Android version</string>
+
+    <!-- PrivacyTermsScreen -->
+    <string name="title_privacy_terms">Privacy &amp; terms</string>
+    <string name="document_privacy_policy">Privacy Policy</string>
+    <string name="privacy_intro">TunnelWand respects your privacy. Here\'s what you should know:</string>
+    <string name="privacy_bullet_1">All media streaming happens directly between your devices over your local network.</string>
+    <string name="privacy_bullet_2">We don\'t run a server in between, and we never see your files. Google\'s code scanner sends Google some device and usage data.</string>
+    <string name="privacy_bullet_3">Connection data (server IPs, pairing codes) is stored locally on your device.</string>
+    <string name="privacy_bullet_4">Camera access is used only for QR code scanning and is not recorded.</string>
+    <string name="document_terms_of_service">Terms of Service</string>
+    <string name="terms_intro">By using TunnelWand, you agree to:</string>
+    <string name="terms_bullet_1">Use the app only for legal purposes and with content you have rights to access.</string>
+    <string name="terms_bullet_2">Not attempt to reverse engineer or modify the application.</string>
+    <string name="terms_bullet_3">Accept that the software is provided as-is without warranty.</string>
+    <string name="prefix_agree_to_the">"I agree to the "</string>
+    <string name="prefix_acknowledge_the">"I acknowledge the "</string>
+
+    <!-- QRScannerScreen -->
+    <string name="title_scan_qr_code">Scan QR code</string>
+    <string name="content_description_qr_viewfinder">QR scanner viewfinder</string>
+    <string name="instruction_scan_qr_ready">Point your camera at the QR code\nshown on your desktop app</string>
+    <string name="instruction_scan_qr_permission_needed">Camera permission is required to scan\nthe desktop QR code</string>
+    <string name="button_allow_camera">Allow camera</string>
+    <string name="divider_or_padded">"  or  "</string>
+    <string name="button_enter_ip_manually">Enter IP address manually</string>
+    <string name="link_no_desktop_app">Don\'t have the desktop app?</string>
+    <string name="content_description_hide_install_steps">Hide install steps</string>
+    <string name="content_description_show_install_steps">Show install steps</string>
+    <string name="install_guide_intro">You need the TunnelWand desktop app running on your computer to connect.</string>
+    <string name="install_step_1_title">Download TunnelWand</string>
+    <string name="install_step_1_description">Visit tunnelwand.com/download on your desktop browser.</string>
+    <string name="install_step_2_title">Install &amp; launch</string>
+    <string name="install_step_2_description">Run the installer and open TunnelWand on your desktop.</string>
+    <string name="install_step_3_title">Connect</string>
+    <string name="install_step_3_description">A QR code will appear on your desktop. Scan it above to pair.</string>
+
+    <string name="button_scan_again">Scan again</string>
+    <string name="status_pairing">Pairing with desktop...</string>
+
+    <!-- ManualIPScreen -->
+    <string name="title_connect_manually">Connect manually</string>
+    <string name="label_server_address">Server address</string>
+    <string name="placeholder_server_address">192.168.1.100:3030</string>
+    <string name="label_pairing_code">Pairing code</string>
+    <string name="placeholder_pairing_code">e.g. Ab3xK9pQ</string>
+    <string name="hint_pairing_code_source">Shown on desktop app\'s QR screen</string>
+    <string name="label_cert_fingerprint">Certificate fingerprint</string>
+    <string name="placeholder_cert_fingerprint">64-character SHA-256 from the desktop</string>
+    <string name="hint_cert_fingerprint_source">Shown on the desktop app\'s Pair screen, under the server address. Paste it as it is: spaces, colons and dashes are fine.</string>
+    <string name="button_connect">Connect</string>
+</resources>

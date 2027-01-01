@@ -1,0 +1,37 @@
+# 87 — Canonical MP4 play/pause/seek against a known-good fixture
+# (catalog `60-player-mp4-basic`). Same transport assertions as
+# `05-player-play-pause-seek.yaml` but pinned to a specific file
+# (bbb_h264_720p_2mb.mp4) instead of "whatever sorts first", so this flow is
+# deterministic even if the corpus changes.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "bbb_h264_720p_2mb.mp4" }
+    direction: DOWN
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "Forward 10s"
+- tapOn: "Rewind 10s"
+- tapOn:
+    text: "Pause"
+    optional: true
+- tapOn:
+    text: "Play"
+    optional: true
+- assertVisible: "More options"
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

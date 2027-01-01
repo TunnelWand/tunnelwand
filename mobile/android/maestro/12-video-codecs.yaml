@@ -1,0 +1,62 @@
+# 12 — Video codec/container coverage: each opens the player.
+#
+# Opens representative codecs/containers from test-media/video and asserts the
+# player mounts for each (we assert the player UI, not successful decode — some
+# codecs may not decode on an x86 emulator, but routing/player-open must work).
+# Files are opened in ascending name order so each scrollUntilVisible(DOWN) finds
+# its target (the folder keeps its scroll position across Back).
+#
+# Precondition: app already paired; library has the test-media/video corpus.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$"
+    timeout: 8000
+
+# AV1 / MP4
+- scrollUntilVisible: { element: { text: "bbb_av1_720p_2mb.mp4" }, direction: DOWN }
+- tapOn: "bbb_av1_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# H.264 / MP4
+- scrollUntilVisible: { element: { text: "bbb_h264_720p_2mb.mp4" }, direction: DOWN }
+- tapOn: "bbb_h264_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# HEVC / MP4
+- scrollUntilVisible: { element: { text: "bbb_hevc_720p_2mb.mp4" }, direction: DOWN }
+- tapOn: "bbb_hevc_720p_2mb.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# VP9 / WebM
+- scrollUntilVisible: { element: { text: "bbb_vp9_720p_2mb.webm" }, direction: DOWN }
+- tapOn: "bbb_vp9_720p_2mb.webm"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+
+# MKV container
+- scrollUntilVisible: { element: { text: "synthetic_h264.mkv" }, direction: DOWN }
+- tapOn: "synthetic_h264.mkv"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

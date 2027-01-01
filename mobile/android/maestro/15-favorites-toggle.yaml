@@ -1,0 +1,43 @@
+# 15 — Favorite toggles both ways (add then remove) from the player menu.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: "video", timeout: 8000 }
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# First toggle
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Add to favorites|Remove from favorites", timeout: 6000 }
+# No waitForAnimationToEnd while the video plays: it outlasts the 5 s the
+# controls stay up.
+- runFlow:
+    when: { visible: "Add to favorites" }
+    commands:
+      - tapOn: "Add to favorites"
+      - tapOn: "More options"
+      - assertVisible: "Remove from favorites"
+      - tapOn: "Remove from favorites"
+      - tapOn: "More options"
+      - assertVisible: "Add to favorites"
+- runFlow:
+    when: { visible: "Remove from favorites" }
+    commands:
+      - tapOn: "Remove from favorites"
+      - tapOn: "More options"
+      - assertVisible: "Add to favorites"
+      - tapOn: "Add to favorites"
+      - tapOn: "More options"
+      - assertVisible: "Remove from favorites"

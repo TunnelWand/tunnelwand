@@ -1,0 +1,61 @@
+# 103 — Open the in-player Clip Maker, then Cancel without saving (catalog
+# `84-clip-maker-open-cancel`).
+#
+# Verified finding while writing this (since fixed): `VideoPlayerScreen`'s
+# `PlayerTopBar` wires its "Clip / Crop" (✂) button to
+# `viewModel.enterClipMode()`, which shows the INLINE `ClipMakerPanel`
+# overlay (this is what `22-clip-cut-save` already exercises).
+# `VideoPlayerScreen`'s own `onCrop: () -> Unit` constructor parameter —
+# which `PlayerNavigation.kt` wired to navigate to the separate
+# `ClipMakerRoute`/`ClipMakerScreen.kt` (a full-screen "Trim Range" UI with
+# different copy: "Save Clip" not "Save clip", no "Mark start"/"Mark end")
+# — was never invoked. `ClipMakerScreen.kt` was dead code, unreachable from
+# the running app, exactly like `PlaybackSettingsScreen`
+# (see `96-player-playback-settings.yaml`). `ClipMakerScreen.kt`,
+# `ClipMakerRoute`, its dedicated `ClipsViewModel`, and the dead `onCrop`
+# parameter/plumbing have since been removed; this flow now only exercises
+# the live inline `ClipMakerPanel`.
+#
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+# Open — the inline panel with its own Mark/Save controls appears over the
+# still-playing video.
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertVisible: "Mark start"
+- assertVisible: "Mark end"
+- assertVisible: "Save clip"
+
+# Cancel (✕) — the panel closes; no clip is created and the player's normal
+# top bar controls are back.
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- assertNotVisible: "Mark start"
+# The controls auto-hide, so leave the player and open the video again.
+- pressKey: Back
+- waitForAnimationToEnd
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+# Reopening after a cancel starts a fresh, unsaved session again (no stale
+# "Saved" state carried over).
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertNotVisible: "Saved.*"
+- assertVisible: "Save clip"
+- tapOn: "Cancel"
+- waitForAnimationToEnd

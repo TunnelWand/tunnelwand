@@ -1,0 +1,16 @@
+# 65 — Clean cold-start lands on the Welcome screen with its core entry
+# points visible (catalog backlog id `01-welcome-entry`). Backend-free.
+#
+# UPDATED (onboarding restructure): WelcomeScreen no longer offers "Sign in"
+# as an onboarding CTA — an account is entirely optional, so the only CTA on
+# this screen now is "Get Started". Sign-in lives behind Settings -> Profile
+# once inside the app (see docs/reference/android.md's Auth notes).
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- assertVisible: "TunnelWand"
+- assertVisible: "Your desktop. In your pocket."
+- assertVisible: "Get Started"
+- assertNotVisible: "Sign in"

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Defense-in-depth only: android:allowBackup="false" on the <application>
+    element already disables Auto Backup entirely (Key/Value and Auto Backup
+    both), on every API level this app supports (minSdk 26), so the OS does
+    not currently consult this file at all.
+
+    It's kept anyway, wired via android:fullBackupContent, so that if backup
+    is ever re-enabled here (or a future manifest merge from a library
+    overrides allowBackup) the app's own paired-server credentials and auth
+    tokens are still excluded by default rather than silently included.
+
+    android:dataExtractionRules (the API 31+ replacement/companion for
+    fullBackupContent, covering cloud backup + device transfer separately)
+    is intentionally not added: minSdk is 26, so fullBackupContent alone
+    already covers every supported version, and adding a second, differently
+    -shaped rules file for the same "exclude everything sensitive" intent
+    would be one more place to keep in sync for no behavioral gain while
+    allowBackup stays false.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
+</full-backup-content>

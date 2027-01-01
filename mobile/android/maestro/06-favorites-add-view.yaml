@@ -1,0 +1,52 @@
+# 06 — Favorite a video from the player, then open the Favorites screen.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "video"
+    timeout: 8000
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$"
+    timeout: 8000
+- tapOn:
+    text: ".*\\.(mp4|mkv|webm|mov)$"
+    index: 0
+# Controls are shown when the player mounts — wait for them (no reveal tap, which
+# would toggle them back off).
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 20000
+- tapOn: "More options"
+- extendedWaitUntil:
+    visible: "Add to favorites|Remove from favorites"
+    timeout: 6000
+# Tap whichever is shown — selecting a menu item dismisses the dropdown and
+# toggles the favorite (either state is fine; we only assert the screen renders).
+- tapOn:
+    text: "Add to favorites"
+    optional: true
+- tapOn:
+    text: "Remove from favorites"
+    optional: true
+- waitForAnimationToEnd
+# Leave the player, go Home, confirm the Favorites section renders.
+- pressKey: Back
+- waitForAnimationToEnd
+- runFlow: subflows/to-tabs.yaml
+- tapOn:
+    id: "nav_home"      # stable testTag (testTagsAsResourceId) — device-independent
+- extendedWaitUntil:
+    visible: "Favorites"
+    timeout: 10000

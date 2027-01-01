@@ -1,0 +1,38 @@
+# 07 — A played video appears under Home → Recently Played.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "video"
+    timeout: 8000
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*\\.(mp4|mkv|webm|mov)$"
+    timeout: 8000
+- tapOn:
+    text: ".*\\.(mp4|mkv|webm|mov)$"
+    index: 0
+# Player mounted (controls show on open) — gives playback a moment to register.
+- extendedWaitUntil:
+    visible: "More options"
+    timeout: 20000
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- runFlow: subflows/to-tabs.yaml
+- tapOn:
+    id: "nav_home"      # stable testTag (testTagsAsResourceId) — device-independent
+- extendedWaitUntil:
+    visible: "Recently Played"
+    timeout: 10000

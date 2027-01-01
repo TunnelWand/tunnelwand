@@ -1,0 +1,67 @@
+# 113 — Leave an active Watch Together session returns to the lobby, and the
+# left session's row disappears from "Active Sessions Nearby" instead of
+# lingering as a stale, now-unjoinable entry (catalog `105-watch-leave-
+# session`). Regression coverage for tracked bug #20 ("Watch Together
+# rejoin via 'Active Sessions Nearby' fails after Leave") — see
+# `111-watch-join-valid-code.yaml`'s header for how the original bug was
+# found: `leaveSession()` correctly ends the session server-side, but the
+# lobby's `WatchTogetherViewModel` was only fetching `listSessions()` once
+# (in `init {}`), so the same still-listed row lingered and tapping it
+# after Leave failed with "Session not found or not live". Fixed by having
+# `WatchTogetherLobbyScreen` re-trigger `refreshLobby()` via
+# `LaunchedEffect(Unit)` every time the lobby composable re-enters
+# composition (including on nav-back after Leave), plus a defense-in-depth
+# fallback in `joinSession()` that drops a session from the in-memory list
+# immediately if the server rejects a join as not-found/not-live/ended.
+#
+# This is single-device: rejoining a session you just personally left isn't
+# a meaningful test (the session is genuinely over — there is nothing to
+# rejoin), so this flow verifies the stale-list half of the bug directly —
+# the specific session's invite code, captured while it was live, must no
+# longer appear anywhere in "Active Sessions Nearby" once back in the
+# lobby. Full create -> leave -> rejoin-by-a-second-user coverage needs two
+# devices/sessions and is out of scope here; see
+# `163-watch-two-devices.yaml` for the two-device pattern.
+# Precondition: app already paired.
+# NOTE: the session screen is tabbed ("Now Playing" / "Chat"). The invite
+# code renders as the bare code in a hero block, not "Code <code>", so
+# anchor on the tab label rather than the code text.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_settings" }
+- tapOn: "Watch together"
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+- tapOn: "Start watching together"
+- extendedWaitUntil: { visible: "Now Playing", timeout: 12000 }
+- assertVisible: "Participants.*"
+
+# Capture this session's unique invite code (rendered as its own "Code
+# XXXX" text on the active-session screen) so the post-Leave check below
+# targets THIS session specifically — the shared dev server can carry other
+# stale sessions from prior e2e runs (see `163-watch-two-devices.yaml`'s
+# header), so a generic "list looks empty" assertion wouldn't be reliable.
+# Invite codes are 6 digits (`INVITE_CODE_DIGITS`), read aloud and typed on a
+# phone. This used to match the old `xxxx-xxxxx` alphanumeric format and would
+# never have found the code after that change.
+- copyTextFrom: "[0-9]{6}"
+
+- tapOn: "Leave"
+- waitForAnimationToEnd
+
+# Back on the lobby (not the active-session screen, not kicked out of Watch
+# entirely) — Create/Join are reachable again.
+- extendedWaitUntil: { visible: "Watch Together", timeout: 10000 }
+- assertVisible: "Start a Session"
+- assertVisible: "Start watching together"
+- assertVisible: "Join a Session"
+
+# Core regression check for bug #20: the lobby re-fetched "Active Sessions
+# Nearby" on this visit, so the session just ended via Leave must be gone —
+# its captured invite-code text must not appear anywhere on the lobby
+# screen (the only place it could still show is a stale list row).
+- assertNotVisible: ".*${maestro.copiedText}.*"

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="documents_title">My documents</string>
+    <string name="documents_selected_count">%1$d selected</string>
+    <string name="documents_refresh_content_description">Refresh</string>
+    <string name="documents_scan_new_content_description">Scan document</string>
+    <string name="documents_load_error_title">Couldn\'t load documents</string>
+    <string name="documents_empty_title">No documents yet</string>
+    <string name="documents_empty_subtitle">Scan a document to get started.</string>
+    <string name="documents_empty_action">Scan a document</string>
+    <string name="documents_delete_dialog_title">Delete document?</string>
+    <string name="documents_delete_dialog_message">This document will be permanently removed. This can\'t be undone.</string>
+    <string name="documents_delete_action">Delete</string>
+    <string name="documents_cancel_action">Cancel</string>
+    <string name="documents_merge_dialog_title">Merge into PDF</string>
+    <string name="documents_merge_title_label">Title</string>
+    <string name="documents_merge_action">Merge</string>
+    <string name="documents_default_merge_title">Merged document</string>
+    <string name="documents_page_count">%1$d page(s)</string>
+</resources>

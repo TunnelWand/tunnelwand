@@ -1,0 +1,51 @@
+# 119 — Clear all notifications (catalog `112-notifications-clear`).
+#
+# **Bug fixed**: `NotificationsViewModel.clearAll()` (feature/notifications/
+# .../NotificationsViewModel.kt) was fully implemented (optimistic clear +
+# repository call + rollback-on-error) but had zero UI callers.
+# `NotificationsScreen.kt` now wires a second top-bar action next to
+# "Mark all read": an icon button (`TwIcons.Delete`, contentDescription
+# "Clear all") that calls `viewModel::clearAll`, disabled when the list is
+# already empty. No confirmation dialog, matching `StorageScreen`'s
+# `TwDestructiveButton("Clear Downloads")` precedent (fires immediately,
+# disabled when there is nothing to clear).
+#
+# **Assumption, not fully verified live for the "tap clears a populated
+# list" transition**: like `118-notifications-mark-all-read.yaml`,
+# notifications are purely server-driven
+# (`NotificationsRepository.listNotifications()`, no client-generated
+# entries, no seed/create endpoint reachable from a test script), and this
+# shared dev desktop currently has zero notifications (see
+# `117-notifications-empty.yaml`). This flow verifies: the "Clear all"
+# control now exists and is reachable, is disabled while the list is empty
+# (state selector `enabled: false`), and tapping it is a safe no-op (no
+# crash, no error banner, empty state unchanged) — not the full
+# populated-list-to-empty transition, which would need the desktop backend
+# to generate at least one notification first (out of Android's control).
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Notifications"
+- extendedWaitUntil: { visible: "Notifications", timeout: 8000 }
+- assertVisible: "Mark all read"
+- assertVisible: "Clear all"
+# List is empty in this shared dev environment, so the control should be
+# disabled rather than absent. The contentDescription-bearing icon node
+# itself always reports enabled=true (a known Maestro/Compose quirk — the
+# `enabled` semantics lives on the clickable IconButton ancestor, not the
+# Icon child), so assert via the IconButton's own testTag instead of the
+# "Clear all" text selector.
+- assertVisible: { id: "notifications_clear_all", enabled: false }
+- tapOn: "Clear all"
+- waitForAnimationToEnd
+# Still on Notifications, no crash, no error banner, empty state unchanged.
+- assertVisible: "Notifications"
+- assertVisible: "No Notifications"
+- assertNotVisible: "Failed to clear notifications"
+- tapOn: "Back"
+- waitForAnimationToEnd

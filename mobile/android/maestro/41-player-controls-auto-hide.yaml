@@ -1,0 +1,31 @@
+# 41 — Player controls auto-hide after a few seconds of inactivity.
+# Regression: controls used to stay on screen forever after a tap. They now
+# fade out ~5s after being shown while the video is playing (like other
+# players). Tapping the screen brings them back.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+# Player mounts with controls visible (stable contentDescription).
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+# Don't touch the screen — playback continues and the 5s auto-hide timer fires.
+# The overlay's ⋮ ("More options") disappearing proves the controls auto-hid.
+# (Don't assert on "Back": that label also matches the system nav-bar back
+# button, so it stays "visible" regardless of the player overlay.)
+# Allow up to 8s so a slow first frame / buffering still clears the timer.
+- extendedWaitUntil:
+    notVisible: "More options"
+    timeout: 8000
+- assertNotVisible:
+    text: "Forward 10s"

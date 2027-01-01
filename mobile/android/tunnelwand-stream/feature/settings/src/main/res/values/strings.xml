@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top bar -->
+    <string name="title_settings">Settings</string>
+
+    <!-- Device name dialog -->
+    <string name="title_device_name">Device name</string>
+    <string name="msg_device_name_description">How this device appears to others — in sessions, chat and the paired-device list.</string>
+    <string name="label_device_name">Device name</string>
+    <string name="placeholder_device_name_default">Leave blank to use the default</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+
+    <!-- Account section -->
+    <string name="section_account">Account</string>
+    <string name="label_profile">Profile</string>
+    <string name="subtitle_profile">Account details and sign out</string>
+    <string name="value_not_set">Not set</string>
+
+    <!-- Downloads section -->
+    <string name="section_downloads">Downloads</string>
+    <string name="label_download_location">Download location</string>
+    <string name="label_downloads">Downloads</string>
+
+    <!-- Security section -->
+    <string name="section_security">Security</string>
+    <string name="label_desktop_recovery_approvals">Desktop recovery approvals</string>
+    <string name="recovery_requests_pending">%1$d request pending</string>
+    <string name="subtitle_recovery_default">Approve desktop password recovery from this phone</string>
+    <string name="msg_match_code">Match this code on the desktop recovery screen</string>
+    <string name="action_approve">Approve</string>
+    <string name="label_audit_log">Audit log</string>
+    <string name="subtitle_audit_log">Review security and activity events</string>
+
+    <!-- Tools section -->
+    <string name="section_tools">Tools</string>
+    <string name="label_my_clips">My clips</string>
+    <string name="subtitle_my_clips">Clips you\'ve made from videos</string>
+
+    <!-- Storage section (Settings list) -->
+    <string name="section_storage">Storage</string>
+    <string name="label_storage_management">Storage management</string>
+    <string name="label_clear_cache">Clear cache</string>
+    <string name="action_clear_cache_with_size">Clear cache (%1$s)</string>
+    <string name="label_clear_downloads">Clear downloads</string>
+    <string name="action_clear_downloads_with_size">Clear downloads (%1$s)</string>
+
+    <!-- About section (Settings list) -->
+    <string name="section_about">About</string>
+    <string name="label_version">Version</string>
+    <string name="label_about">About</string>
+    <string name="subtitle_about">App info and credits</string>
+    <string name="label_privacy_policy">Privacy policy</string>
+    <string name="label_terms_of_service">Terms of service</string>
+    <string name="label_licenses">Licenses</string>
+    <string name="label_rate_app">Rate app</string>
+    <string name="label_feedback">Feedback</string>
+    <string name="subtitle_feedback">Tell us what\'s working, or what isn\'t</string>
+
+    <!-- Storage screen -->
+    <string name="title_storage">Storage</string>
+    <string name="label_storage_used_of_total">%1$s of %2$s used</string>
+    <string name="label_cache">Cache</string>
+    <string name="label_other_apps_system">Other apps &amp; system</string>
+
+    <!-- About screen -->
+    <string name="brand_name_full">TunnelWand Stream</string>
+    <string name="label_version_number">Version 1.0.0</string>
+    <string name="msg_about_description">A local-network media streaming client. Pair with a TunnelWand desktop server to browse your library, watch, chat, share files, make clips, and watch together.</string>
+    <string name="label_built_with">Built with</string>
+    <string name="msg_about_tech_stack">• Kotlin + Jetpack Compose\n• Hilt (DI), Retrofit/OkHttp\n• Media3 ExoPlayer\n• Room (local cache)</string>
+    <string name="label_about_copyright">© TunnelWand contributors</string>
+
+    <!-- Feedback screen -->
+    <string name="msg_feedback_intro">Tell us what\'s working — or what isn\'t.</string>
+    <string name="label_subject">Subject</string>
+    <string name="label_your_feedback">Your feedback</string>
+    <string name="action_send">Send</string>
+    <string name="msg_feedback_email_opened">Now send the email. We\'ve written it for you.</string>
+    <string name="msg_feedback_no_email_app">No email app found. Write to support@tunnelwand.com.</string>
+
+
+    <!-- ViewModel-level user-visible values (Context is injected in these ViewModels) -->
+    <string name="value_internal_storage">Internal storage</string>
+    <string name="value_sd_card">SD card</string>
+    <string name="msg_recovery_check_error">Connect to your desktop server to check recovery approvals.</string>
+    <string name="msg_recovery_approve_error">Could not approve recovery request.</string>
+    <string name="msg_recovery_approved">Desktop recovery approved.</string>
+    <string name="msg_cache_cleared">Cache cleared</string>
+    <string name="msg_cache_clear_failed">Could not clear all cache</string>
+    <string name="msg_downloads_cleared">Downloads cleared</string>
+    <string name="msg_downloads_clear_failed">Some downloads couldn\'t be deleted</string>
+
+    <string name="section_computer">Computer</string>
+    <string name="label_computers">Your computers</string>
+    <string name="subtitle_computers">Add, rename or remove a computer</string>
+    <string name="label_watch_together">Watch together</string>
+    <string name="subtitle_watch_together">Start or join a room</string>
+    <string name="label_notifications">Notifications</string>
+</resources>

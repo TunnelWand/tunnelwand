@@ -1,0 +1,86 @@
+# 20 — Library filter chips, sort menu, and list/grid view toggle.
+#
+# UPDATED (Library tab overhaul):
+#   - Filter chips are now Videos · Audio · Folders · All (Photos removed —
+#     non-media files, images included, are hidden by default behind a
+#     separate "Show all files" toggle in the same row instead).
+#   - Sort chips became a single "Sort: <label>" dropdown button sharing one
+#     row with the filter chips, with human-readable labels ("Date
+#     modified", "File size", "File type") rather than raw enum names.
+#   - The active filter now persists across folder navigation instead of
+#     resetting to "All" — this flow checks that explicitly by selecting
+#     Folders, leaving and re-entering the folder, and confirming video
+#     files stay hidden until the filter is changed back.
+#
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+# Filter: Videos (default) shows video files
+- tapOn: { text: "Videos", optional: true }
+- waitForAnimationToEnd
+- assertVisible: ".*\\.(mp4|mkv|webm|mov)$"
+# Filter: Folders shows subfolders (test-media/video has abr/dash/hls/...) —
+# folders stay visible under every filter, so this never empties out — and
+# hides the video files.
+- tapOn: "Folders"
+- waitForAnimationToEnd
+- assertNotVisible: ".*\\.(mp4|mkv|webm|mov)$"
+# Filter persists across folder navigation (it used to reset to "All" on
+# every navigateToFolder/navigateBack/navigateToBreadcrumb): leave and
+# re-enter "video" — Folders should still be selected, so the video files
+# stay hidden until the filter is deliberately changed back.
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"
+- tapOn: "video"
+- waitForAnimationToEnd
+- assertNotVisible: ".*\\.(mp4|mkv|webm|mov)$"
+# back to All
+# On a phone the "All" chip starts off screen; scroll the chip row.
+- swipe:
+    from: { text: "Folders" }
+    direction: LEFT
+- tapOn: "All"
+- waitForAnimationToEnd
+- assertVisible: ".*\\.(mp4|mkv|webm|mov)$"
+# Sort menu: opens a dropdown, not a second chip row
+- tapOn:
+    text: "Sort:.*"
+- extendedWaitUntil: { visible: "Date modified", timeout: 5000 }
+- assertVisible: "File size"
+- assertVisible: "File type"
+- tapOn: "Date modified"
+- waitForAnimationToEnd
+- assertVisible: "Sort: Date modified"
+- tapOn:
+    text: "Sort:.*"
+- tapOn: "File size"
+- waitForAnimationToEnd
+- assertVisible: "Sort: File size"
+- tapOn:
+    text: "Sort:.*"
+- tapOn: "File type"
+- waitForAnimationToEnd
+- assertVisible: "Sort: File type"
+- tapOn:
+    text: "Sort:.*"
+- tapOn: "Name"
+- waitForAnimationToEnd
+- assertVisible: "Sort: Name"
+# View toggle (contentDescription)
+- tapOn: { id: "Toggle view", optional: true }
+- tapOn: { text: "Toggle view", optional: true }
+- assertVisible: "Videos"

@@ -1,0 +1,67 @@
+# 115 — Chat send while offline (catalog `108-chat-send-offline`).
+#
+# **Best-effort, two-phase — same pattern as `90-player-network-drop.yaml`.**
+# Maestro can't run adb mid-flow, so the scripted body only covers the
+# deterministic "open a conversation" part; the manual steps in between are
+# what actually cut connectivity and toggle it back.
+#
+# **BUG FOUND AND FIXED (tracked bug #21)**: `ChatViewModel.sendMessage()`
+# used to show an optimistic bubble immediately, then on `Result.Error` do
+# `messages = current.messages.filterNot { it.id == optimistic.id }`
+# (removes it) and set `conversationState.errorMessage` — but
+# `ChatConversationScreen.kt` never read/rendered `errorMessage` anywhere (no
+# `TwAlertBanner`, no snackbar). Verified live by toggling the emulator's
+# radio fully offline (`adb shell cmd connectivity airplane-mode enable`,
+# more reliable than `svc wifi disable` — the latter did NOT cut the
+# emulator's default NAT route to `10.0.2.2`, confirmed via `ping`) and
+# sending a message: the composer cleared, the bubble never appeared (not
+# even briefly — screenshotted immediately after the Send tap), and there
+# was no error toast/banner anywhere. The user had no way to tell the
+# message failed versus silently having nothing happen.
+#
+# Fix: `Message` gained a `status: MessageStatus` field
+# (`SENDING`/`SENT`/`FAILED`, same shape as `DownloadStatus`).
+# `ChatViewModel.sendMessage()` and a new `retrySendMessage(message)` share a
+# `dispatchSend()` helper — on `Result.Error` the bubble is now marked
+# `FAILED` in place instead of being removed, so it stays visible.
+# `ChatConversationScreen.kt`'s `MessageBubble` renders a compact inline
+# "Failed to send · Tap to retry" caption (red `TwIcons.Error` + text) under
+# a `FAILED` bubble, tappable to call `retrySendMessage()`.
+#
+# Manual repro (documented, not run by this flow — verified live, both
+# directions, including a `git stash`-based control test confirming the old
+# code fails these same assertions):
+#   1. Run the scripted part below to open a conversation.
+#   2. `adb -s <device> shell cmd connectivity airplane-mode enable`
+#   3. Type a message, tap Send.
+#   4. Observed (fixed build): composer clears, but the bubble STAYS visible
+#      and a red "Failed to send · Tap to retry" caption appears under it
+#      within ~15s. (Pre-fix build, control-tested via `git stash` with a
+#      message text never sent in any prior run so there was no stale
+#      server-persisted copy to confuse the check: the bubble vanishes
+#      entirely, matching the original bug report — no failed caption
+#      exists in that code at all.)
+#   5. `adb -s <device> shell cmd connectivity airplane-mode disable`
+#   6. Tap the "Failed to send · Tap to retry" caption.
+#   7. Observed (fixed build): the retried send succeeds, the failed caption
+#      disappears, and the bubble shows the normal server-confirmed
+#      timestamp in its place.
+#   8. Always run step 5 even if step 4 wasn't reached, so the device
+#      doesn't stay offline for later flows.
+#
+# Precondition: app already paired; the desktop knows at least one linked
+# device to open a conversation with (same as `38-chat-send.yaml`).
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: { id: "nav_home" }
+- waitForAnimationToEnd
+- tapOn: "Messages"
+- extendedWaitUntil: { visible: "Messages", timeout: 8000 }
+- tapOn: "OnePlus CPH2649"
+- waitForAnimationToEnd
+- assertVisible: "Type a message..."
+# The offline send + failed-indicator + retry itself needs the adb steps
+# above between here and typing — see the header for the exact manual
+# repro that produced the verified fixed-behavior finding.

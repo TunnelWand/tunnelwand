@@ -1,0 +1,58 @@
+# 66 — Privacy & Terms: Continue stays blocked until BOTH the Terms and
+# Privacy checkboxes are checked (catalog backlog id `02-privacy-terms-required`).
+# `PrivacyTermsScreen`'s Continue button is `enabled = termsAccepted &&
+# privacyAccepted` — this flow proves partial consent (only one box) is still
+# insufficient, not just "no consent". Backend-free.
+#
+# The two Checkboxes have no text/contentDescription of their own (the
+# adjacent "I agree to the Terms of Service" / "I acknowledge the Privacy
+# Policy" labels are separate Text nodes), so they were given stable
+# `testTag`s (`privacy_terms_checkbox` / `privacy_policy_checkbox`) in
+# PrivacyTermsScreen.kt to make them selectable — same pattern as the
+# `nav_*` bottom-nav tags.
+#
+# **Verified finding**: a disabled Compose `Button` (`enabled = false`) still
+# reports `enabled: true` in the accessibility tree here — only `clickable`
+# flips to `false`, and Maestro's `ElementSelector` has no `clickable:`
+# property to assert on. So "disabled" is proven by tapping and asserting NO
+# navigation happened, not by an `enabled:` selector.
+#
+# UPDATED (onboarding restructure): Continue now goes straight to Permissions
+# — the 3-slide feature pager formerly here ("Browse Your Library") was
+# removed.
+#
+# UPDATED (permissions restructure): Permissions is Storage-only now (Camera
+# moved to QRScannerScreen's own contextual request, Notifications to the
+# first download, Microphone removed) — its title is "Storage Access", not
+# "App Permissions".
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- tapOn: "Get Started"
+- assertVisible: "Privacy & Terms"
+- assertVisible: "Privacy Policy"
+- assertVisible: "Terms of Service"
+
+# No consent yet — tapping Continue does nothing (button is disabled).
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- assertVisible: "Privacy & Terms"
+- assertNotVisible: "Storage Access"
+
+# Only the Terms box checked — still insufficient.
+- tapOn:
+    id: "privacy_terms_checkbox"
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- assertVisible: "Privacy & Terms"
+- assertNotVisible: "Storage Access"
+
+# Both boxes checked — Continue becomes enabled and proceeds.
+- tapOn:
+    id: "privacy_policy_checkbox"
+- tapOn: "Continue"
+- waitForAnimationToEnd
+- assertVisible: "Storage Access"
+- assertNotVisible: "Privacy & Terms"

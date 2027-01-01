@@ -1,0 +1,145 @@
+# Happy-path Android UI flow for TunnelWand Stream v1.0.
+#
+# Walks the user journey end-to-end on an emulator/device with the app installed:
+#   1. Launch the app fresh
+#   2. From the Connect Hub, tap the recent server (or enter manually)
+#   3. Enter a 6-digit pairing code, connect
+#   4. Wait for the Videos to load
+#   5. Open the first folder, then the first video
+#   6. Wait for the video to start, tap to show controls
+#   7. Open the Clip Maker via the ✂ icon
+#   8. Mark start + end, save the clip
+#   9. Verify the success state appears
+#
+# Requires the desktop server to be running. PAIRING_CODE must be supplied
+# (generate one from the desktop's Pair screen — they expire after 5 min).
+#
+# Usage:
+#   maestro test --env PAIRING_CODE=123456 \
+#     mobile/android/maestro/01-pair-browse-play-clip.yaml
+#
+# Optional override for an existing recent-server tile label:
+#   maestro test --env PAIRING_CODE=123456 \
+#                --env RECENT_SERVER=192.168.0.192:5697 \
+#     mobile/android/maestro/01-pair-browse-play-clip.yaml
+
+appId: com.tunnelwand
+env:
+  PAIRING_CODE: ""             # required — set via --env PAIRING_CODE=XXXXXX
+  RECENT_SERVER: "192.168.0.192:5697"  # override via --env if needed
+---
+
+# ── Step 1: launch fresh ────────────────────────────────────────────────────
+- launchApp:
+    clearState: false          # keep recent-server tiles
+    clearKeychain: false
+
+# Wait for the app to settle on either Onboarding or Connect Hub.
+- waitForAnimationToEnd
+
+# ── Step 2: get to the Connect Hub if Onboarding shows up ──────────────────
+# Try Get Started → skip onboarding stack. If we're already past it, this
+# branch is a no-op.
+- runFlow:
+    when:
+      visible: "Get Started"
+    commands:
+      - tapOn: "Get Started"
+      - waitForAnimationToEnd
+
+# Privacy & Terms screen: tick both boxes, tap Continue.
+- runFlow:
+    when:
+      visible: "Privacy & Terms"
+    commands:
+      - tapOn:
+          text: "I agree to the Terms of Service"
+      - tapOn:
+          text: "I acknowledge the Privacy Policy"
+      - tapOn: "Continue"
+      - waitForAnimationToEnd
+
+# Sign-in / skip path if shown:
+- runFlow:
+    when:
+      visible: "Skip"
+    commands:
+      - tapOn: "Skip"
+      - waitForAnimationToEnd
+
+# A few onboarding "Next" pages can appear before Connect Hub.
+- runFlow:
+    when:
+      visible: "Next"
+    commands:
+      - repeat:
+          times: 6
+          commands:
+            - runFlow:
+                when:
+                  visible: "Next"
+                commands:
+                  - tapOn: "Next"
+                  - waitForAnimationToEnd
+
+# ── Step 3: connect to the recent server (preferred) ───────────────────────
+- runFlow:
+    when:
+      visible: ${RECENT_SERVER}
+    commands:
+      - tapOn:
+          text: ${RECENT_SERVER}
+
+# Pairing-code entry sheet should be visible now.
+- waitForAnimationToEnd
+
+# If we landed on the manual-connect form instead, type host + pairing code.
+- runFlow:
+    when:
+      visible: "Server URL"
+    commands:
+      - tapOn: "Server URL"
+      - inputText: ${RECENT_SERVER}
+      - tapOn: "Pairing Code"
+      - inputText: ${PAIRING_CODE}
+      - tapOn: "Connect Manually"
+
+# If a dedicated Pairing-Code field shows up after tapping the recent tile:
+- runFlow:
+    when:
+      visible: "Pairing Code"
+    commands:
+      - tapOn:
+          id: "pairing-code-input"
+          optional: true
+      - tapOn: "Pairing Code"
+      - inputText: ${PAIRING_CODE}
+      - tapOn:
+          text: "Connect"
+          optional: true
+
+# ── Step 4: wait for the Videos to render ─────────────────────────
+# The app lands on Home.
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 15000
+
+# Browse to the first test video and cut a clip from it.
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+- assertVisible: "Mark end"
+- tapOn: "Mark end"
+- tapOn: "Save clip"
+- extendedWaitUntil:
+    visible: "Saved.*"
+    timeout: 15000

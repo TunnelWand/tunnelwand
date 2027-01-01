@@ -1,0 +1,39 @@
+# 45 — QR scanner opens from the Connect Hub, and its manual-entry fallback
+# returns to the Connect Hub's manual-connect form (catalog backlog id
+# `21-qr-scanner-entry`).
+#
+# UPDATED (onboarding restructure): WelcomeScreen's "Sign in" -> "Skip" ->
+# "Continue Without Account" shortcut into a fresh Connect Hub no longer
+# exists, and StartupViewModel only resolves to ConnectHubRoute once
+# `hasCompletedOnboarding` is true (see StartupViewModel.kt), which itself
+# requires a real successful pairing first. So this flow now needs the same
+# precondition as 55-saved-server-connect.yaml (device already paired once,
+# app currently resolves to the Connect Hub) instead of a clean install.
+#
+# ConnectHubScreen redesign: Manual Connect is now collapsed behind a
+# "Connect Manually" toggle button (was always-visible fields), and
+# `showManualForm` is local Compose state, not ViewModel-hoisted — so
+# navigating away to the QR scanner and popping back resets it to collapsed.
+# The final assertions were updated from the always-expanded
+# "Manual Connect"/"Server URL" to the collapsed toggle, then expanding it
+# explicitly to prove the form is still reachable after the round trip.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- tapOn: "Scan QR Code"
+- waitForAnimationToEnd
+- assertVisible: "Scan QR Code"
+- assertVisible: "Enter IP Address Manually"
+- tapOn: "Enter IP Address Manually"
+- waitForAnimationToEnd
+# QRScannerScreen.onManualEntry just pops back to the Connect Hub — the form
+# lives there, collapsed by default (ConnectHubScreen redesign), not on a
+# separate screen and not auto-expanded on return.
+- assertVisible: "Connect Manually"
+- tapOn: "Connect Manually"
+- waitForAnimationToEnd
+- assertVisible: "Manual Connect"
+- assertVisible: "Server URL"

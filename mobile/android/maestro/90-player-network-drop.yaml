@@ -1,0 +1,71 @@
+# 90 — Server dropping mid-playback should not crash the player, and should
+# now surface a real error (catalog `63-player-network-drop`).
+#
+# **Best-effort, two-phase.** Maestro can't pause a running flow to intervene
+# on the host process mid-script, so the scripted body below only covers the
+# deterministic, always-safe part (open + play + Back). The manual repro
+# below is what actually drops the stream and triggers the new error UI.
+#
+# BUG FOUND AND FIXED (tracked bug #15): originally, there was NO player-error
+# UI in this codebase — the ExoPlayer `Player.Listener` registered in
+# VideoPlayerScreen.kt only overrode `onPlaybackStateChanged`/`onIsPlayingChanged`,
+# with no `onPlayerError`, no error StateFlow, and no Toast/Snackbar tied to
+# playback failure anywhere in the player module. A dropped stream just
+# stalled forever with a frozen frame and zero feedback or retry affordance.
+#
+# Fix: `PlayerViewModel.kt` gained a `playerError: StateFlow<String?>` (same
+# nullable-message + dismiss shape as the existing `ClipMakerState.errorMessage`
+# / `dismissClipError()`), plus `setPlayerError()`, `dismissPlayerError()`, and
+# `retryPlayback()`. `VideoPlayerScreen.kt`'s `Player.Listener` now overrides
+# `onPlayerError`, maps `PlaybackException.errorCode` to a short message
+# ("Connection lost. Check your network and try again." for IO/network error
+# codes), and a new compact in-player overlay (`PlayerErrorOverlay.kt`) shows
+# the message with "Retry" (re-`setMediaItem`/`prepare`, resuming from the
+# last known position) and "Back" actions.
+#
+# Manual repro (documented, not run by this flow — verified live):
+#   1. Run the scripted part below (steps up through "More options" visible),
+#      but open a file too large to fully buffer instantly, e.g.
+#      `large_150mb_seektest.mp4`, instead of pressing Back.
+#   2. Throttle the emulator's network so the stream can't finish buffering
+#      ahead of the freeze in step 3: `adb -s <device> emu network speed gsm`.
+#   3. Freeze the desktop server process: `kill -STOP <desktop-server-pid>`
+#      (find the pid via `ps aux | grep target/debug/tunnelwand-desktop` for a
+#      dev build, or the packaged binary name otherwise).
+#   4. Wait — ExoPlayer retries the stalled read a few times with backoff
+#      before giving up; in this verified run the error surfaced ~50s after
+#      freezing the server, well within a 60s `extendedWaitUntil`.
+#   5. Observed (fixed build): "Playback failed" / "Connection lost. Check
+#      your network and try again." appears with a working "Retry" and
+#      "Back". Tapping Back returns to Videos without a crash.
+#   6. Always resume the server and restore network speed afterward, even if
+#      step 5 wasn't reached: `kill -CONT <pid>` and
+#      `adb -s <device> emu network speed full`.
+#
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+# Single extendedWaitUntil (not a second plain assertVisible after it) —
+# the player's controls auto-hide after 5s of inactivity, and a redundant
+# back-to-back assertion here races that timer purely on environment
+# slowness (same pre-existing flake class documented in
+# `98-player-queue.yaml`/`21-player-menu-subscreens.yaml`/`26-equalizer.yaml`),
+# unrelated to what this flow is actually regression-testing.
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

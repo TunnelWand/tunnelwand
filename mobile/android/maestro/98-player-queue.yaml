@@ -1,0 +1,65 @@
+# 98 — Playlist queue screen (catalog `71-player-queue`).
+# Selector note: the overflow menu item is literally "Playlist queue"
+# (PlayerTopBar.kt), not "Playlist" — the screen title itself is "Playlist"
+# (PlaylistQueueScreen.kt's TwTopAppBar).
+# `PlayerViewModel` auto-seeds the queue with the currently-playing video the
+# first time it's touched (PlayerViewModel.kt:265-266/315-316), so opening
+# Playlist queue right after opening a video shows that video as "Now
+# Playing" — not the empty state — with no other entries below it (there is
+# no "add to queue" action anywhere else in the app today).
+#
+# BUG FOUND (confirmed live, reproducible in ~5 of 6 attempts in this batch,
+# with two different fixtures — the default first file and a dedicated one,
+# chaptered.mkv): tapping "Playlist queue" in the player's overflow
+# `DropdownMenu` is unreliable, unlike every other item in the same menu
+# (Subtitles, Chapters, Bookmarks, Equalizer, Sleep timer all tap reliably —
+# verified in this batch and earlier ones: `21-player-menu-subscreens.yaml`,
+# `24-sleep-timer.yaml`, `26-equalizer.yaml`, `35-bookmark-add-delete.yaml`).
+# When it misses, the tap falls through to the player surface underneath and
+# lands on the center Play/Pause hit target instead — pausing playback and
+# leaving you on the (still-mounted) player screen, not on `PlaylistQueueScreen`.
+# Wrapping the tap in a Maestro `retry:` block did NOT reliably fix it (the
+# retried attempts can also miss, and once the player's controls auto-hide
+# — see `41-player-controls-auto-hide.yaml` — even "More options" stops being
+# tappable, compounding the failure). One `takeScreenshot` taken with zero
+# extra delay right after the tap did show the real Playlist screen (title,
+# "Now Playing" card, Shuffle/Repeat/Clear) rendering correctly, so
+# `PlaylistQueueScreen` itself is fine — this is specifically a menu-item-tap
+# reliability bug, most likely a Compose `DropdownMenu` popup-dismiss race
+# unique to this particular item. Worth a real fix (e.g. increasing the
+# dropdown item's touch target or checking for a competing gesture consumer);
+# this flow is written against the intended/working behavior and documents
+# the fixture-and-repro details rather than silently retrying until it
+# passes. Treat a failure here as an app bug, not a flow bug.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Playlist queue", timeout: 6000 }
+- tapOn: "Playlist queue"
+- extendedWaitUntil: { visible: "Now Playing|Empty Playlist", timeout: 8000 }
+- assertVisible: "Shuffle"
+- assertVisible: "Repeat"
+- assertVisible: "Clear"
+- tapOn: "Shuffle"
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

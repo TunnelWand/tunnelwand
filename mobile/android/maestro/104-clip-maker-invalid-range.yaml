@@ -1,0 +1,63 @@
+# 104 — Invalid clip range handling (catalog `86-clip-maker-invalid-range`).
+#
+# Verified finding while writing this: `PlayerViewModel.saveClip()` has real
+# validation branches for a null start/end, `end <= start`, a sub-1s clip,
+# and a >2-minute clip — but every mutation path that can reach those states
+# (`markClipStart`, `markClipEnd`, `setClipRange` from the RangeSlider drag,
+# and the initial `enterClipMode()` default) is run through
+# `clampClipRange()`/`defaultClipEnd()` first, which unconditionally enforces
+# `MIN_CLIP_DURATION_MS <= (end - start) <= MAX_CLIP_DURATION_MS` and
+# `start < end` on every single state update. There is no interaction
+# (button tap or slider drag) that leaves the panel in an invalid state, so
+# `saveClip()`'s validation-error branches are dead/unreachable through the
+# real UI — the Save button is enabled exactly when `startMs`/`endMs` are
+# both non-null, which they always are once a mark or slider drag has run.
+#
+# This flow drives the panel through the adversarial inputs that *would*
+# produce an invalid range if the clamp didn't exist (dragging the range
+# slider to a near-zero-width span, tapping Mark end immediately without
+# Mark start, tapping Mark end again with no time elapsed) and asserts the
+# panel self-corrects every time instead of ever showing a range-validation
+# error — documenting the gap rather than faking a failure that doesn't
+# occur in this app.
+# Precondition: app already paired; library has test-media/video with a
+# multi-minute fixture (uses `long_playback_3min.mp4` for headroom).
+appId: com.tunnelwand
+---
+- launchApp: { clearState: false }
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: { text: "long_playback_3min.mp4" }
+    direction: DOWN
+- tapOn: "long_playback_3min.mp4"
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+
+- tapOn: "Clip / Crop"
+- extendedWaitUntil: { visible: "Clip Maker", timeout: 8000 }
+
+# Immediately tap Mark end with no prior Mark start (start defaults from the
+# current playback position instead of staying unset).
+- tapOn: "Mark end"
+- waitForAnimationToEnd
+- assertVisible: "Save clip"
+- assertNotVisible: "Set both start and end.*"
+
+# Tap Mark end again right away (zero elapsed time since the previous mark) —
+# still self-corrects to >= 1s instead of a degenerate/zero-length range.
+- tapOn: "Mark end"
+- waitForAnimationToEnd
+- assertNotVisible: "at least 1 second"
+- assertNotVisible: "Set both start and end.*"
+
+# Save is reachable and enabled the whole time (no validation error ever
+# surfaces because the range was never actually invalid).
+- assertVisible: "Save clip"
+- tapOn: "Cancel"
+- waitForAnimationToEnd

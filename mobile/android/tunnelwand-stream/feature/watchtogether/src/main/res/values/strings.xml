@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ── Shared ───────────────────────────────────────────────────────── -->
+    <string name="watch_together">Watch Together</string>
+    <string name="badge_waiting_for_video">Waiting for a video</string>
+
+    <!-- ── WatchTogetherLobbyScreen ─────────────────────────────────────── -->
+    <string name="label_start_a_session">Start a session</string>
+    <string name="desc_create_room">Create a room, then pick something to watch. Anyone you share the code with can join and watch in sync.</string>
+    <string name="placeholder_session_name">Session name (optional)</string>
+    <string name="action_start_watching_together">Start watching together</string>
+    <string name="divider_or">OR</string>
+    <string name="label_join_a_session">Join a session</string>
+    <string name="section_active_sessions_nearby">Active sessions nearby</string>
+    <string name="label_session_participants">%1$s - %2$d participants</string>
+    <string name="divider_or_enter_code">Or enter a code</string>
+    <string name="placeholder_enter_session_code">Enter session code</string>
+    <string name="action_join">Join</string>
+    <string name="section_online_now">Online now</string>
+    <string name="label_online">Online</string>
+
+    <!-- ── WatchTogetherActiveScreen ────────────────────────────────────── -->
+    <string name="action_leave">Leave</string>
+    <string name="tab_now_playing">Now playing</string>
+    <string name="tab_chat">Chat</string>
+    <string name="label_share_this_code">Share this code</string>
+    <string name="label_no_code_placeholder">—</string>
+    <string name="toast_invite_code_copied">Invite code copied</string>
+    <string name="label_tap_to_copy">Tap to copy</string>
+    <string name="action_change_video">Change video</string>
+    <string name="action_choose_something_to_watch">Choose something to watch</string>
+    <string name="label_waiting_for_host">Waiting for the host to pick a video.</string>
+    <string name="action_share_invite">Share invite</string>
+    <string name="share_invite_text">Join my TunnelWand Watch Together session — code: %1$s</string>
+    <string name="section_session_settings">Session settings</string>
+    <string name="toggle_host_only_control">Only I can control playback</string>
+    <string name="section_participants">Participants (%1$d)</string>
+    <string name="badge_host">Host</string>
+    <string name="empty_messages_title">No messages yet</string>
+    <string name="empty_messages_subtitle">Say hi to everyone watching with you.</string>
+    <string name="placeholder_type_message">Type a message...</string>
+    <string name="action_send">Send</string>
+
+    <!-- ── WatchSessionBar ──────────────────────────────────────────────── -->
+    <string name="label_code_with_value">Code %1$s</string>
+    <string name="content_desc_participants">Participants</string>
+</resources>

@@ -1,0 +1,71 @@
+# 167 — Player overflow menu: Video info and Share entry points (fix
+# verification; previously documented dead code — see
+# `docs/testing/e2e-flow-catalog.md` § "Coverage Audit — Gaps Found Outside the
+# Original Backlog"). Same class of fix as `96-player-playback-settings.yaml`
+# (`PlaybackSettingsRoute`) and `135-settings-about-privacy-feedback.yaml`
+# (`AboutRoute`/`FeedbackRoute`).
+#
+# BUG FIXED: `VideoInfoRoute`/`VideoInfoScreen` (fully implemented,
+# registered in the nav graph) and the in-player `ShareRoute`/`ShareScreen`
+# (same) were both unreachable — nothing in the app ever called
+# `navController.navigate(VideoInfoRoute(...))` or `navigate(ShareRoute(...))`,
+# and `PlayerTopBar`'s overflow menu had no "Video info" or "Share" entry.
+#
+# Fix: `PlayerTopBar.kt` gained "Video info" and "Share" `MenuItem`s in the
+# overflow `DropdownMenu` (grouped right after the favorite toggle), wired
+# through new `onInfo`/`onShare` parameters that `VideoPlayerScreen.kt`
+# forwards to `PlayerNavigation.kt`'s
+# `navigate(VideoInfoRoute(route.videoPath))` /
+# `navigate(ShareRoute(route.videoPath))`.
+#
+# Note: this in-player "Share" is a DIFFERENT screen from the file-row
+# "Share" covered by `36-share-file.yaml` — that one (`FileBrowserScreen.kt`'s
+# per-row overflow) fires `Intent.ACTION_SEND` directly and never touches
+# `ShareViewModel`/`ShareScreen`. This flow's Share step follows the same
+# "cancel the system chooser with Back" pattern `36-share-file.yaml`
+# established, since `ShareScreen` pops itself off the back stack as soon as
+# it resolves the URL and fires the chooser intent — dismissing the chooser
+# lands back on the player, not on `ShareScreen`.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Video info", timeout: 6000 }
+- assertVisible: "Share"
+
+# Video info: real screen — metadata cards and a Play button, not a stub.
+- tapOn: "Video info"
+- extendedWaitUntil: { visible: "Duration", timeout: 8000 }
+- assertVisible: "Resolution"
+- assertVisible: "Play"
+- tapOn: "Back"
+- waitForAnimationToEnd
+
+# Share: resolves the stream URL and opens the system chooser; cancel it
+# (Back) and confirm we're back on the player, not crashed.
+- extendedWaitUntil: { visible: "More options", timeout: 10000 }
+- tapOn: "More options"
+- extendedWaitUntil: { visible: "Share", timeout: 6000 }
+- tapOn: "Share"
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+
+- pressKey: Back
+- waitForAnimationToEnd
+- pressKey: Back
+- waitForAnimationToEnd
+- assertVisible: "Videos"

@@ -1,0 +1,73 @@
+# 144 — Home, Library, Player, Settings stay usable under a large system
+# font (catalog `144-large-font-core-screens`).
+#
+# Maestro cannot change the system font scale itself (same limitation
+# `78-large-font-auth.yaml` documents for the auth screens) — this flow is
+# only meaningful when the emulator's font scale is bumped BEFORE running it
+# and restored after:
+#
+#   adb -s <serial> shell settings put system font_scale 1.3
+#   maestro --device <serial> test mobile/android/maestro/144-large-font-core-screens.yaml
+#   adb -s <serial> shell settings put system font_scale 1.0
+#
+# Run at default scale it still passes (regression-safe). All four screens
+# use `LazyColumn`/`verticalScroll` containers, so nothing should be
+# permanently clipped — this flow scrolls to the anchors it needs rather
+# than assuming a fixed layout.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil: { visible: "Videos", timeout: 20000 }
+
+# ── Home ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+# "Recently Played" sits below "Continue Watching", which only renders when
+# in-progress videos exist and grows with each one — so its position depends on
+# watch-history state. Scroll to it instead of assuming it is already in view.
+- scrollUntilVisible:
+    element: { text: "Recently Played" }
+    direction: DOWN
+    timeout: 15000
+- assertVisible: { id: "nav_home" }
+- scrollUntilVisible:
+    element: { text: "Favorites" }
+    direction: DOWN
+- assertVisible: "Favorites"
+
+# ── Library ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: { id: "nav_home" }
+- tapOn: { id: "home_tile_videos" }
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- assertVisible: "video"
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+
+# ── Player ──
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- assertVisible: "Back"
+- tapOn: "Back"
+- extendedWaitUntil: { visible: "Videos", timeout: 10000 }
+
+# ── Settings ──
+- runFlow: subflows/to-tabs.yaml
+- tapOn: "Settings"
+- extendedWaitUntil: { visible: "ACCOUNT", timeout: 10000 }
+- scrollUntilVisible:
+    element: { text: "STORAGE" }
+    direction: DOWN
+- assertVisible: "Storage Management"
+- scrollUntilVisible:
+    element: { text: "ABOUT" }
+    direction: DOWN
+- assertVisible: "Privacy Policy"

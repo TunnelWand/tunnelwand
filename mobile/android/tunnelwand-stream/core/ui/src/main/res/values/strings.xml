@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Certificate fingerprint field (manual pairing) -->
+    <string name="fingerprint_progress">%1$d of %2$d characters</string>
+    <string name="fingerprint_invalid_characters">Use only 0-9 and a-f</string>
+</resources>

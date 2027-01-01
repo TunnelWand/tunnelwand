@@ -1,0 +1,44 @@
+# 146 — Slow network shows loading/error states without freezing (catalog
+# `146-slow-network-loading`).
+#
+# Maestro cannot throttle the network itself. This flow is meaningful only
+# when run against an emulator with its virtual network throttled first
+# (verified live: `adb -s <serial> emu network speed gsm` genuinely caps the
+# emulator's link to ~14.4kbps and `adb -s <serial> emu network status`
+# confirms it — a real emulator-console feature, not a coordinate/point hack):
+#
+#   adb -s <serial> emu network speed gsm
+#   maestro --device <serial> test mobile/android/maestro/146-slow-network-loading.yaml
+#   adb -s <serial> emu network speed full   # restore before any other flow
+#
+# `FileBrowserScreen.kt` has a real loading state (`isLoading && files.isEmpty()
+# && errorMessage == null` → `CircularProgressIndicator()`, no text/testTag)
+# and a real error state (`errorMessage != null` → "Unable to load files" +
+# Retry, same as `83-library-offline-error-retry.yaml`). Under throttling the
+# app should show ONE of: eventual real content, or the error state after its
+# own timeout — but never hang indefinitely with no feedback. This flow
+# accepts either outcome (it is not asserting a specific one, since that
+# depends on exactly how slow "slow" is) and only fails if neither state is
+# reached in a generous window.
+# Run at full network speed it still passes trivially (content loads fast).
+# Precondition: app already paired.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+# Generous window: either real content shows up (however slowly) or the app
+# gives up cleanly with a visible error + Retry — either is "not frozen".
+- extendedWaitUntil:
+    visible: "Videos|Unable to load files"
+    timeout: 45000
+- assertVisible: "Videos|Unable to load files"
+# If it's the error state, Retry must be present and tappable (not a dead end).
+- runFlow:
+    when:
+      visible: "Unable to load files"
+    commands:
+      - assertVisible: "Retry"
+      - tapOn: "Retry"
+      - waitForAnimationToEnd
+      - assertVisible: "Videos|Unable to load files"

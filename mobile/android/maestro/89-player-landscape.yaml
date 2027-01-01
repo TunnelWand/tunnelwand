@@ -1,0 +1,61 @@
+# 89 — Player controls remain usable after rotating to landscape
+# (catalog `62-player-landscape`).
+# `setOrientation` is a real Maestro device command (not a coordinate tap) —
+# confirmed supported in this Maestro CLI version. The player Activity has no
+# `android:screenOrientation` lock and MainActivity declares
+# `orientation|screenSize|screenLayout|smallestScreenSize` in
+# `android:configChanges`, so rotation is handled in-place (no Activity
+# recreation) — verified via AndroidManifest.xml; no rotation-toggle button
+# exists in the player UI (device rotation is the only way to trigger this).
+#
+# BUG FOUND, NOW FIXED (was confirmed live, reproducible): rotating to
+# landscape WHILE ON THE FILE BROWSER (FileBrowserScreen / Library, inside a
+# subfolder) used to make the file list go completely blank — no items, no
+# "No files found" empty state, no error, no loading spinner, just empty
+# space between the sort chips and the bottom nav bar. Root cause and fix:
+# see `143-rotation-core-screens.yaml`'s header (the header/list were split
+# across a non-scrolling `Column` + a separately-scrolling `LazyColumn`,
+# starving the list of height in a short landscape viewport; now unified
+# into one `LazyColumn` so file rows stay reachable by scrolling). This flow
+# still avoids rotating on the file browser itself and instead navigates to
+# the video in portrait FIRST, then rotates only once already inside the
+# player (a different screen/composable) — that keeps this flow focused on
+# the player; the file-browser rotation regression is dedicated coverage in
+# `143-rotation-core-screens.yaml`'s "Library subfolder" section.
+#
+# TIMING NOTE (also found by running this): don't add a `waitForAnimationToEnd`
+# between `setOrientation` and the next assertion — on this emulator that was
+# enough extra wall-clock time for the real "controls auto-hide ~5s after
+# showing" behavior (`41-player-controls-auto-hide.yaml`) to fire first, and
+# there's no non-coordinate way to re-reveal the overlay (the reveal tap
+# target is the full-screen surface itself, no text/testTag). `assertVisible`
+# has its own short built-in retry, which is enough on its own.
+# Precondition: app already paired; library has test-media/video.
+appId: com.tunnelwand
+---
+- launchApp:
+    clearState: false
+- runFlow: subflows/open-library.yaml
+- extendedWaitUntil:
+    visible: "Videos"
+    timeout: 20000
+- tapOn: "Browse folders"
+- waitForAnimationToEnd
+- tapOn: "test-media"
+- waitForAnimationToEnd
+- tapOn: "video"
+- waitForAnimationToEnd
+- extendedWaitUntil: { visible: ".*\\.(mp4|mkv|webm|mov)$", timeout: 8000 }
+- tapOn: { text: ".*\\.(mp4|mkv|webm|mov)$", index: 0 }
+- extendedWaitUntil: { visible: "More options", timeout: 20000 }
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: "More options"
+- tapOn: "Forward 10s"
+- tapOn: "Rewind 10s"
+- assertVisible: "More options"
+# Restore portrait before leaving the player so it doesn't leak into
+# whichever flow runs next.
+- pressKey: Back
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: "Videos"
